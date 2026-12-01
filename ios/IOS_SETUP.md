@@ -5,11 +5,13 @@ All the source is already in the repo, and the **Runner** target is wired
 (bundle id, `VpnManager.swift` membership, entitlements) by editing
 `project.pbxproj` directly.
 
-None of the Swift in `ios/` has been compiled yet: the CI job
-(`.github/workflows/ios.yml`) is marked `continue-on-error` at the job level, so
-it reports progress rather than gating, and the `PacketTunnel/` sources belong to
-a target that does not exist in the project file yet. Treat every Swift file here
-as unverified until it builds on a Mac.
+The Runner-side Swift is compiled by the CI job (`.github/workflows/ios.yml`),
+which gates. The `PacketTunnel/` sources belong to a target that is not in the
+project file; `ios/add_packet_tunnel_target.rb` adds it. With the script applied,
+the app was built once on a macOS runner (Xcode 26.3, `flutter build ios
+--release --no-codesign`, 2026-12-01): the extension compiled and was embedded
+with the app's version, and Runner exported the engine's functions. That is a
+build, not a run: nothing here has been signed or started on a device.
 
 What remains below genuinely needs a **Mac with Xcode**: creating the extension
 target, linking the Rust `xcframework`, provisioning, and device testing.
@@ -79,7 +81,9 @@ ruby ios/add_packet_tunnel_target.rb
 ```
 
 The script is idempotent and also links `AegisCore.xcframework` into both
-targets if step 1 has already produced it. Run it after step 1 so it can.
+targets if step 1 has already produced it. Run it after step 1 so it can. For
+Runner it also keeps the engine's functions in the app: no native code there
+calls them, so the linker would drop them and the Dart side would find none.
 
 <details>
 <summary>Doing it by hand in Xcode instead</summary>
@@ -213,7 +217,8 @@ empty configuration, because it must not take the tunnel down.
 - Rust round-trips (export → import → identical blocking decisions, plus corrupt
   and missing input) run in `cargo test`, so CI covers them on every push.
 - Runner-side Swift is compiled by the macOS CI job.
-- Extension-side Swift stays unverified until the PacketTunnel target exists.
+- Extension-side Swift compiles once the script has added the target (built
+  once on a macOS runner, see the top of this file). It has not been run.
 
 ## Notes
 

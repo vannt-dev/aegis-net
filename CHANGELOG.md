@@ -6,6 +6,13 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Fixed
+
+- **iOS (not usable yet):** `ios/add_packet_tunnel_target.rb` now produces a
+  project that builds. It used to end in "Cycle inside Runner", left the app
+  without the engine's functions, and gave the extension no version. Built on
+  a macOS runner only; not signed and not run on a device.
+
 ## [1.12.1] — 2026-11-27
 
 Maintenance release.
