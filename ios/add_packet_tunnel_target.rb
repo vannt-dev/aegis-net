@@ -29,6 +29,17 @@ APP_BUNDLE_ID  = 'com.aegisnet.app'
 BUNDLE_ID      = "#{APP_BUNDLE_ID}.#{TARGET_NAME}"
 DEPLOYMENT     = '13.0'
 
+# The engine's functions, read from the table of contents the library starts
+# with. Not from nm: Xcode's cannot read every object the engine is built from.
+def engine_functions(library)
+  File.open(library, 'rb') do |file|
+    return [] unless file.read(8) == "!<arch>\n"
+
+    size = file.read(60)[48, 10].to_i
+    file.read(size).scan(/_aegis_[a-z0-9_]+/).uniq.sort
+  end
+end
+
 abort "Not found: #{PROJECT_PATH}" unless File.exist?(PROJECT_PATH)
 
 project = Xcodeproj::Project.open(PROJECT_PATH)
@@ -67,8 +78,12 @@ end
   group.new_reference(name) unless group.files.any? { |f| f.display_name == name }
 end
 
-# 3. Build settings.
+# 3. Build settings. The same xcconfig as the app's, because Info.plist takes the
+#    version from it and an extension whose version is not the app's is refused.
 extension_target.build_configurations.each do |config|
+  app_config = app_target.build_configurations.find { |c| c.name == config.name } ||
+               app_target.build_configurations.find { |c| c.name == 'Release' }
+  config.base_configuration_reference = app_config.base_configuration_reference
   config.build_settings.merge!(
     'PRODUCT_BUNDLE_IDENTIFIER'    => BUNDLE_ID,
     'PRODUCT_NAME'                 => '$(TARGET_NAME)',
@@ -99,9 +114,12 @@ if embed_phase.nil?
 end
 embed_phase.add_file_reference(extension_target.product_reference)
 
-# The extension has to be embedded before the app is signed.
+# The extension has to be embedded before Flutter's "Thin Binary" script runs:
+# that script reads the finished app, so embedding after it makes Xcode refuse
+# the build with "Cycle inside Runner".
 app_target.build_phases.delete(embed_phase)
-app_target.build_phases.insert(-1, embed_phase)
+thin_binary = app_target.build_phases.index { |phase| phase.display_name == 'Thin Binary' }
+app_target.build_phases.insert(thin_binary || -1, embed_phase)
 
 # 5. Link the Rust engine into BOTH targets when it has been built.
 #
@@ -121,6 +139,22 @@ if Dir.exist?(framework_path)
     end
     target.frameworks_build_phase.add_file_reference(ref) unless already_linked
   end
+
+  # Linking alone leaves nothing in Runner: the engine is a static library, and
+  # no native code in Runner calls it, so the linker drops every function. Each
+  # one is asked for by name, which keeps it and leaves it where dlsym finds it.
+  library = Dir.glob(File.join(framework_path, 'ios-arm64', '*.a')).first
+  abort "No arm64 device library in #{framework_path}" if library.nil?
+  symbols = engine_functions(library)
+  abort "No engine functions found in #{library}" if symbols.empty?
+
+  app_target.build_configurations.each do |config|
+    flags = Array(config.build_settings['OTHER_LDFLAGS'] || '$(inherited)')
+    config.build_settings['OTHER_LDFLAGS'] = flags + symbols.map { |name| "-Wl,-u,#{name}" }
+    # The default strips the names again when the app is archived.
+    config.build_settings['STRIP_STYLE'] = 'non-global'
+  end
+  puts "   kept #{symbols.length} engine functions in Runner"
   puts '   linked AegisCore.xcframework into Runner and PacketTunnel'
 else
   puts "⚠️  #{framework_path} not found — run ./ios/build_rust_ios.sh first,"
