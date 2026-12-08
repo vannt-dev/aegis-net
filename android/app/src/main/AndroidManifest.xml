@@ -33,16 +33,6 @@
          below. An unused permission is just something for a store review to
          ask about. -->
 
-    <!-- Automation apps (Tasker, MacroDroid, Automate) need this to send
-         commands to AutomationReceiver. Dangerous, so the user grants it to
-         each app by hand; the app also refuses every command until "Allow
-         automation apps" is turned on in its settings. -->
-    <permission
-        android:name="com.aegisnet.app.permission.CONTROL_PROTECTION"
-        android:label="@string/automation_permission_label"
-        android:description="@string/automation_permission_description"
-        android:protectionLevel="dangerous" />
-
     <!-- Android 11+ hides other apps by default. Launcher apps are the ones a
          person recognises in the per-app statistics; QUERY_ALL_PACKAGES is
          not needed for that. -->
@@ -112,11 +102,13 @@
                 android:resource="@xml/aegis_widget_info" />
         </receiver>
 
-        <!-- Commands from automation apps. Exported so they can reach it, and
-             only apps holding the permission above can. -->
+        <!-- Commands from automation apps (Tasker, MacroDroid, Automate).
+             Exported with no permission: such apps cannot hold one another
+             app defines. The receiver itself takes a command only while
+             "Allow automation apps" is on, and only from an app on the
+             user's list of allowed apps. -->
         <receiver
             android:name=".AutomationReceiver"
-            android:permission="com.aegisnet.app.permission.CONTROL_PROTECTION"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.aegisnet.app.automation.PROTECTION_ON" />

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_label">AegisNet Shield</string>
-    <string name="automation_permission_label">control AegisNet protection</string>
-    <string name="automation_permission_description">Lets the app turn AegisNet protection on or off, pause it and read whether it is on. AegisNet accepts these commands only while Allow automation apps is turned on in its settings.</string>
     <string name="widget_description">Turn protection on or off and see how much was blocked today.</string>
 </resources>

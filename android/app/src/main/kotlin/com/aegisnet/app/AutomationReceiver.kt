@@ -12,11 +12,11 @@ import android.util.Log
 /**
  * Takes commands from automation apps (Tasker, MacroDroid, Automate).
  *
- * Exported, but the manifest only lets apps holding [Automation.PERMISSION]
- * reach it, and [Automation.decide] refuses everything while the user has not
- * turned on "Allow automation apps". Every command is answered: as the result
- * of an ordered broadcast, and as an [Automation.ACTION_REPLY] broadcast to
- * the package named in [Automation.EXTRA_REPLY_PACKAGE].
+ * Exported so any app can send to it; [Automation.decide] takes a command only
+ * while "Allow automation apps" is on and only from an app on the user's list.
+ * Every command is answered: as the result of an ordered broadcast, and as an
+ * [Automation.ACTION_REPLY] broadcast to the package named in
+ * [Automation.EXTRA_REPLY_PACKAGE] when that app is on the list.
  */
 class AutomationReceiver : BroadcastReceiver() {
 
@@ -26,8 +26,15 @@ class AutomationReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
+        val allowedApps = Automation.allowedApps(app)
+        val sender = Automation.Sender(
+            identified = identifiedSender(app),
+            claimed = intent.getStringExtra(Automation.EXTRA_SENDER),
+        )
         val state = Automation.State(
             allowed = Automation.isAllowed(app),
+            allowedApps = allowedApps,
+            sender = sender,
             tunnelUp = AegisVpnService.isTunnelUp,
             appLocked = AppLock.isOn(app),
             consentGranted = { consentGranted(app) },
@@ -38,7 +45,17 @@ class AutomationReceiver : BroadcastReceiver() {
             is Automation.Decision.Refuse -> decision.error
             is Automation.Decision.Run -> run(app, decision)
         }
-        reply(app, intent, error)
+        reply(app, intent, error, Automation.mayReadStatus(state), allowedApps, sender)
+    }
+
+    /// The packages Android says sent this broadcast. Only Android 14 and later
+    /// tell, and only when the sender chose to share it; empty otherwise.
+    private fun identifiedSender(context: Context): List<String> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return emptyList()
+        sentFromPackage?.let { return listOf(it) }
+        val uid = sentFromUid
+        if (uid < 0) return emptyList()
+        return context.packageManager.getPackagesForUid(uid)?.toList().orEmpty()
     }
 
     /// Consent is given once, from the app; a broadcast cannot ask for it.
@@ -104,7 +121,14 @@ class AutomationReceiver : BroadcastReceiver() {
         Automation.ERROR_START_REFUSED
     }
 
-    private fun reply(context: Context, request: Intent, error: String?) {
+    private fun reply(
+        context: Context,
+        request: Intent,
+        error: String?,
+        withStatus: Boolean,
+        allowedApps: Set<String>,
+        sender: Automation.Sender,
+    ) {
         val extras = Bundle().apply {
             putString(Automation.EXTRA_COMMAND, request.action)
             putString(
@@ -112,8 +136,8 @@ class AutomationReceiver : BroadcastReceiver() {
                 if (error == null) Automation.RESULT_OK else Automation.RESULT_ERROR,
             )
             if (error != null) putString(Automation.EXTRA_ERROR, error)
-            // Nothing about protection while the user has not allowed this.
-            if (error != Automation.ERROR_DISABLED) {
+            // Protection's state only for an allowed app Android identified.
+            if (withStatus) {
                 val status = Automation.status(
                     tunnelUp = AegisVpnService.isTunnelUp,
                     pausedUntilMs = AegisVpnService.pausedUntilMs,
@@ -132,7 +156,11 @@ class AutomationReceiver : BroadcastReceiver() {
         }
 
         // The same answer in the log, for someone setting up a task to read.
-        Log.i(TAG, "${request.action} -> ${error ?: Automation.RESULT_OK} $extras")
+        Log.i(
+            TAG,
+            "${request.action} from ${sender.identified.ifEmpty { listOf("unidentified") }}" +
+                " (sender extra: ${sender.claimed}) -> ${error ?: Automation.RESULT_OK} $extras",
+        )
 
         if (isOrderedBroadcast) {
             setResult(
@@ -142,12 +170,12 @@ class AutomationReceiver : BroadcastReceiver() {
             )
         }
 
+        // Only to an app on the list, so no other app learns anything this way.
         val replyTo = request.getStringExtra(Automation.EXTRA_REPLY_PACKAGE)?.trim()
-        if (!replyTo.isNullOrEmpty()) {
+        if (!replyTo.isNullOrEmpty() && replyTo in allowedApps) {
             try {
                 context.sendBroadcast(
                     Intent(Automation.ACTION_REPLY).setPackage(replyTo).putExtras(extras),
-                    Automation.PERMISSION,
                 )
             } catch (e: Exception) {
                 Log.w(TAG, "Could not send the reply", e)

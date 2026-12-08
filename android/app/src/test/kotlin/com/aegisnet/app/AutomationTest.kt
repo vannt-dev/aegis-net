@@ -6,14 +6,124 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AutomationTest {
+    private val tasker = "net.dinglisch.android.taskerm"
+
+    /// An allowed app that Android identified as the sender.
     private val ready = Automation.State(
         allowed = true,
+        allowedApps = setOf(tasker),
+        sender = Automation.Sender(identified = listOf(tasker), claimed = null),
         tunnelUp = true,
         appLocked = false,
         consentGranted = { true },
     )
 
     private fun refused(code: String) = Automation.Decision.Refuse(code)
+
+    private val everyAction = listOf(
+        Automation.ACTION_ON,
+        Automation.ACTION_OFF,
+        Automation.ACTION_PAUSE,
+        Automation.ACTION_STATUS,
+    )
+
+    @Test
+    fun anUnidentifiedSenderThatNamesNoAppIsRefused() {
+        val unknown = ready.copy(sender = Automation.Sender(identified = emptyList(), claimed = null))
+        for (action in everyAction) {
+            assertEquals(refused(Automation.ERROR_SENDER_UNKNOWN), Automation.decide(action, 5, unknown))
+        }
+        val blank = ready.copy(sender = Automation.Sender(identified = emptyList(), claimed = "  "))
+        assertEquals(
+            refused(Automation.ERROR_SENDER_UNKNOWN),
+            Automation.decide(Automation.ACTION_ON, null, blank),
+        )
+    }
+
+    @Test
+    fun anIdentifiedSenderOffTheListIsRefused() {
+        val other = ready.copy(sender = Automation.Sender(listOf("com.example.other"), claimed = null))
+        for (action in everyAction) {
+            assertEquals(refused(Automation.ERROR_SENDER_NOT_ALLOWED), Automation.decide(action, 5, other))
+        }
+    }
+
+    @Test
+    fun anIdentifiedSenderCannotClaimToBeAnotherApp() {
+        val other = ready.copy(sender = Automation.Sender(listOf("com.example.other"), claimed = tasker))
+        assertEquals(
+            refused(Automation.ERROR_SENDER_NOT_ALLOWED),
+            Automation.decide(Automation.ACTION_OFF, null, other),
+        )
+    }
+
+    @Test
+    fun anEmptyListAllowsNobody() {
+        val empty = ready.copy(allowedApps = emptySet())
+        assertEquals(
+            refused(Automation.ERROR_SENDER_NOT_ALLOWED),
+            Automation.decide(Automation.ACTION_STATUS, null, empty),
+        )
+        val claimed = empty.copy(sender = Automation.Sender(emptyList(), claimed = tasker))
+        assertEquals(
+            refused(Automation.ERROR_SENDER_NOT_ALLOWED),
+            Automation.decide(Automation.ACTION_ON, null, claimed),
+        )
+    }
+
+    @Test
+    fun anyAppOfASharedUidMayBeTheAllowedOne() {
+        val shared = ready.copy(sender = Automation.Sender(listOf("com.example.a", tasker), null))
+        assertEquals(
+            Automation.Decision.Run(Automation.Command.OFF),
+            Automation.decide(Automation.ACTION_OFF, null, shared),
+        )
+    }
+
+    @Test
+    fun anUnidentifiedSenderNamingAnAllowedAppMayOnlyTurnProtectionOn() {
+        val claimed = ready.copy(
+            tunnelUp = false,
+            sender = Automation.Sender(identified = emptyList(), claimed = " $tasker "),
+        )
+        assertEquals(
+            Automation.Decision.Run(Automation.Command.ON),
+            Automation.decide(Automation.ACTION_ON, null, claimed),
+        )
+        for (action in listOf(Automation.ACTION_OFF, Automation.ACTION_PAUSE, Automation.ACTION_STATUS)) {
+            assertEquals(
+                "for $action",
+                refused(Automation.ERROR_SENDER_UNKNOWN),
+                Automation.decide(action, 5, claimed.copy(tunnelUp = true)),
+            )
+        }
+    }
+
+    @Test
+    fun anUnidentifiedSenderNamingAnotherAppIsRefused() {
+        val claimed = ready.copy(sender = Automation.Sender(emptyList(), claimed = "com.example.other"))
+        assertEquals(
+            refused(Automation.ERROR_SENDER_NOT_ALLOWED),
+            Automation.decide(Automation.ACTION_ON, null, claimed),
+        )
+    }
+
+    @Test
+    fun onlyAnIdentifiedAllowedSenderReadsTheStatus() {
+        assertTrue(Automation.mayReadStatus(ready))
+        assertFalse(Automation.mayReadStatus(ready.copy(allowed = false)))
+        assertFalse(Automation.mayReadStatus(ready.copy(allowedApps = emptySet())))
+        assertFalse(
+            Automation.mayReadStatus(ready.copy(sender = Automation.Sender(emptyList(), tasker))),
+        )
+    }
+
+    @Test
+    fun theAllowedListIsReadFromTheSavedText() {
+        assertEquals(setOf("a.b", "c.d"), Automation.parseAllowedApps(" a.b, ,c.d,a.b ,"))
+        assertEquals(emptySet<String>(), Automation.parseAllowedApps(null))
+        assertEquals(emptySet<String>(), Automation.parseAllowedApps(""))
+    }
 
     @Test
     fun everyCommandIsRefusedWhileTheSettingIsOff() {
@@ -30,6 +140,12 @@ class AutomationTest {
                 Automation.decide(action, 5, off),
             )
         }
+        // Nothing is said about the sender either.
+        val offUnknown = off.copy(sender = Automation.Sender(emptyList(), null))
+        assertEquals(
+            refused(Automation.ERROR_DISABLED),
+            Automation.decide(Automation.ACTION_STATUS, null, offUnknown),
+        )
     }
 
     @Test

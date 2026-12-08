@@ -5,15 +5,18 @@ import android.content.Context
 /**
  * Commands that automation apps (Tasker, MacroDroid, Automate) may send.
  *
- * They arrive as broadcasts to [AutomationReceiver], which only apps holding
- * [PERMISSION] can reach, and only while the user has turned on "Allow
- * automation apps" in the app. This object decides what a command may do; it
- * uses no Android types so it can be tested on its own.
+ * They arrive as broadcasts to [AutomationReceiver]. A command is taken only
+ * while the user has turned on "Allow automation apps" and only from an app on
+ * the user's list of allowed apps. This object decides what a command may do;
+ * it uses no Android types so it can be tested on its own.
+ *
+ * Who sent a broadcast: from Android 14 the system tells, when the sender
+ * agrees to share it. Otherwise the sender can only name itself in
+ * [EXTRA_SENDER], which any app can fake.
+ * Such a claim is enough to turn protection on, never to weaken it or to read
+ * the status.
  */
 object Automation {
-    /// Must match the permission declared in AndroidManifest.xml.
-    const val PERMISSION = "com.aegisnet.app.permission.CONTROL_PROTECTION"
-
     const val ACTION_ON = "com.aegisnet.app.automation.PROTECTION_ON"
     const val ACTION_OFF = "com.aegisnet.app.automation.PROTECTION_OFF"
     const val ACTION_PAUSE = "com.aegisnet.app.automation.PAUSE"
@@ -24,6 +27,10 @@ object Automation {
 
     const val EXTRA_MINUTES = "minutes"
     const val EXTRA_REPLY_PACKAGE = "reply_package"
+
+    /// The sender's own package name, for when Android does not tell who sent
+    /// the broadcast (before Android 14, or a sender that does not share it).
+    const val EXTRA_SENDER = "sender"
 
     // What every reply carries.
     const val EXTRA_COMMAND = "command"
@@ -49,6 +56,8 @@ object Automation {
     const val ERROR_NOT_RUNNING = "not_running"
     const val ERROR_APP_LOCKED = "app_locked"
     const val ERROR_START_REFUSED = "start_refused"
+    const val ERROR_SENDER_UNKNOWN = "sender_unknown"
+    const val ERROR_SENDER_NOT_ALLOWED = "sender_not_allowed"
 
     const val MIN_PAUSE_MINUTES = 1L
 
@@ -62,10 +71,17 @@ object Automation {
         data class Refuse(val error: String) : Decision()
     }
 
+    /// Who sent a command: the packages Android says it came from (several for
+    /// a shared user id; empty when Android does not say), and the package the
+    /// sender named itself in [EXTRA_SENDER].
+    data class Sender(val identified: List<String>, val claimed: String?)
+
     /// What the decision depends on. Consent is only looked up for a command
     /// that needs it.
     data class State(
         val allowed: Boolean,
+        val allowedApps: Set<String>,
+        val sender: Sender,
         val tunnelUp: Boolean,
         val appLocked: Boolean,
         val consentGranted: () -> Boolean,
@@ -74,6 +90,15 @@ object Automation {
     fun decide(action: String?, minutes: Any?, state: State): Decision {
         // Nothing at all, not even the status, while the user has not allowed it.
         if (!state.allowed) return Decision.Refuse(ERROR_DISABLED)
+        val identified = when (val check = checkSender(state)) {
+            null -> true
+            ERROR_SENDER_CLAIMED -> false
+            else -> return Decision.Refuse(check)
+        }
+        // A sender that only named itself may turn protection on, nothing more.
+        if (!identified && action in setOf(ACTION_OFF, ACTION_PAUSE, ACTION_STATUS)) {
+            return Decision.Refuse(ERROR_SENDER_UNKNOWN)
+        }
         return when (action) {
             ACTION_STATUS -> Decision.Run(Command.STATUS)
             ACTION_ON -> if (state.consentGranted()) {
@@ -92,6 +117,36 @@ object Automation {
             else -> Decision.Refuse(ERROR_UNKNOWN_ACTION)
         }
     }
+
+    /// Internal marker: the sender is on the list by its own word only.
+    private const val ERROR_SENDER_CLAIMED = "sender_claimed"
+
+    /// Null for a sender Android identified as an allowed app,
+    /// [ERROR_SENDER_CLAIMED] for one that named an allowed app itself,
+    /// otherwise the error to answer.
+    private fun checkSender(state: State): String? {
+        val sender = state.sender
+        if (sender.identified.isNotEmpty()) {
+            // Android said who it is; what it claims does not matter then.
+            return if (sender.identified.any { it in state.allowedApps }) {
+                null
+            } else {
+                ERROR_SENDER_NOT_ALLOWED
+            }
+        }
+        val claimed = sender.claimed?.trim().orEmpty()
+        if (claimed.isEmpty()) return ERROR_SENDER_UNKNOWN
+        return if (claimed in state.allowedApps) ERROR_SENDER_CLAIMED else ERROR_SENDER_NOT_ALLOWED
+    }
+
+    /// Whether the answer may carry the status: only for an allowed app that
+    /// Android identified.
+    fun mayReadStatus(state: State): Boolean =
+        state.allowed && checkSender(state) == null
+
+    /// The saved list of allowed apps: package names separated by commas.
+    fun parseAllowedApps(saved: String?): Set<String> =
+        saved.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
     private fun decidePause(minutes: Any?, state: State): Decision {
         if (minutes == null) return Decision.Refuse(ERROR_MISSING_MINUTES)
@@ -136,6 +191,12 @@ object Automation {
     /// The in-app switch "Allow automation apps". The Dart side keeps its
     /// settings in this file with keys prefixed "flutter."; off unless set.
     fun isAllowed(context: Context): Boolean =
+        prefs(context).getBoolean("flutter.automation_allowed", false)
+
+    /// The apps the user allowed, set in the app next to that switch.
+    fun allowedApps(context: Context): Set<String> =
+        parseAllowedApps(prefs(context).getString("flutter.automation_allowed_apps", null))
+
+    private fun prefs(context: Context) =
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            .getBoolean("flutter.automation_allowed", false)
 }
