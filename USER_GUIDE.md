@@ -22,6 +22,7 @@
 10. [Khóa Ứng Dụng Bằng Mã PIN](#10-khóa-ứng-dụng-bằng-mã-pin)
 11. [Widget Màn Hình Chính (Android)](#11-widget-màn-hình-chính-android)
 12. [Mạng Được Bảo Vệ (Android)](#12-mạng-được-bảo-vệ-android)
+13. [Ứng Dụng Tự Động Hoá (Android)](#13-ứng-dụng-tự-động-hoá-android)
 
 ---
 
@@ -133,3 +134,22 @@ Chuyển sang tab **Settings**:
 * Android chỉ cho ứng dụng có quyền vị trí đọc tên Wi-Fi, nên bật danh sách sẽ xin quyền đó. AegisNet chỉ dùng nó để đọc tên mạng Wi-Fi bạn đang dùng. Không có quyền này, danh sách không được dùng và lựa chọn Wi-Fi / dữ liệu di động vẫn áp dụng.
 * Nếu vị trí chỉ được phép khi đang dùng ứng dụng, tên mạng được đọc khi bạn mở AegisNet trên mạng đó. Chọn **Luôn cho phép** để danh sách hoạt động cả khi ứng dụng đã đóng. Vị trí cũng phải được bật trong cài đặt điện thoại.
 * Khi bật khóa ứng dụng, việc loại một mạng ra sẽ hỏi mã PIN.
+
+---
+
+## 13. Ứng Dụng Tự Động Hoá (Android)
+* Trong **Cài đặt**, bật **Cho phép ứng dụng tự động hoá** để một ứng dụng như Tasker, MacroDroid hay Automate điều khiển bảo vệ. Mặc định tắt, và khi tắt mọi lệnh đều bị từ chối. Khi bật khóa ứng dụng, bật mục này sẽ hỏi mã PIN.
+* Ứng dụng tự động hoá cũng phải có quyền **control AegisNet protection** (`com.aegisnet.app.permission.CONTROL_PROTECTION`). Android hỏi bạn trước khi cấp, và bạn có thể thu hồi trong phần quyền của ứng dụng đó ở Cài đặt Android. Ứng dụng không khai báo quyền này thì không gửi lệnh tới AegisNet được.
+* Gửi một **broadcast** tới gói `com.aegisnet.app`, lớp `com.aegisnet.app.AutomationReceiver`, với một trong các action sau:
+
+| Action | Extra | Tác dụng |
+|---|---|---|
+| `com.aegisnet.app.automation.PROTECTION_ON` | | Bật bảo vệ, hoặc kết thúc tạm dừng |
+| `com.aegisnet.app.automation.PROTECTION_OFF` | | Tắt bảo vệ |
+| `com.aegisnet.app.automation.PAUSE` | `minutes`: 1 đến 60 | Tạm dừng bảo vệ; tự bật lại khi hết giờ |
+| `com.aegisnet.app.automation.GET_STATUS` | | Chỉ trả lời trạng thái |
+
+* Thêm extra `reply_package` là tên gói của ứng dụng tự động hoá để nhận câu trả lời qua broadcast `com.aegisnet.app.automation.STATUS`. Bên gửi chờ kết quả của ordered broadcast cũng nhận cùng các giá trị đó. Câu trả lời có `result` (`ok` hoặc `error`), `error`, `running`, `protected`, `paused`, `paused_until` (ms, 0 khi không tạm dừng), `network_left_out` và `last_error`.
+* Mã lỗi: `automation_disabled` (mục cài đặt đang tắt), `unknown_action`, `missing_minutes`, `invalid_minutes`, `minutes_out_of_range`, `vpn_consent_missing` (mở AegisNet một lần và đồng ý VPN), `not_running` (tạm dừng cần bảo vệ đang bật), `app_locked` (khi bật khóa ứng dụng chỉ nhận lệnh bật và hỏi trạng thái), `start_refused` (Android không cho bật bảo vệ từ nền; hãy mở AegisNet).
+* Bật bảo vệ cần một lúc: `ok` nghĩa là lệnh đã được nhận. Gửi `GET_STATUS` sau vài giây để xem `protected`.
+* Thẻ cài đặt có cùng danh sách ở mục **Tham chiếu intent**, kèm nút **Sao chép**.

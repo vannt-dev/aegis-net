@@ -10,6 +10,7 @@ import '../services/config_sync_service.dart';
 import '../services/ios_doh_profile_service.dart';
 import '../i18n/app_strings.dart';
 import 'app_lock_screen.dart';
+import 'automation_card.dart';
 import 'network_rule_card.dart';
 
 const Color emeraldColor = Color(0xFF10B981);
@@ -691,6 +692,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const AppLockSettingsCard(),
 
           const SizedBox(height: 24),
+
+          // Control by automation apps (the Android tunnel only).
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+            const AutomationCard(),
+            const SizedBox(height: 24),
+          ],
 
           // Backup & Restore Config Section
           Text(

@@ -23,6 +23,7 @@
 10. [App Lock (PIN)](#10-app-lock-pin)
 11. [Home-Screen Widget (Android)](#11-home-screen-widget-android)
 12. [Networks to Protect (Android)](#12-networks-to-protect-android)
+13. [Automation Apps (Android)](#13-automation-apps-android)
 
 ---
 
@@ -134,3 +135,22 @@ So that someone else holding the phone cannot turn protection off or loosen the 
 * Android shows Wi-Fi names only to apps with location access, so turning the list on asks for it. AegisNet uses it only to read the name of the Wi-Fi network you are on. Without it the list is not used and the Wi-Fi / mobile data choice still applies.
 * With location allowed only while the app is in use, a network's name is read when you open AegisNet on it. Choose **Allow all the time** for the list to work with the app closed. Location must also be turned on in the phone's settings.
 * With the app lock on, leaving a network out asks for the PIN.
+
+---
+
+## 13. Automation Apps (Android)
+* In **Settings**, turn on **Allow automation apps** to let an app such as Tasker, MacroDroid or Automate control protection. It is off by default, and with it off every command is refused. With the app lock on, turning it on asks for the PIN.
+* The automation app must also hold the permission **control AegisNet protection** (`com.aegisnet.app.permission.CONTROL_PROTECTION`). Android asks you before granting it, and you can take it back under the app's permissions in Android Settings. An app that does not list this permission cannot reach AegisNet at all.
+* Send a **broadcast** to package `com.aegisnet.app`, class `com.aegisnet.app.AutomationReceiver`, with one of these actions:
+
+| Action | Extras | What it does |
+|---|---|---|
+| `com.aegisnet.app.automation.PROTECTION_ON` | | Turns protection on, or ends a pause |
+| `com.aegisnet.app.automation.PROTECTION_OFF` | | Turns protection off |
+| `com.aegisnet.app.automation.PAUSE` | `minutes`: 1 to 60 | Pauses protection; it comes back by itself |
+| `com.aegisnet.app.automation.GET_STATUS` | | Only answers |
+
+* Add the extra `reply_package` with your automation app's package name to get the answer as the broadcast `com.aegisnet.app.automation.STATUS`. A sender that waits for the result of an ordered broadcast gets the same values as the result. The answer has `result` (`ok` or `error`), `error`, `running`, `protected`, `paused`, `paused_until` (ms, 0 when not paused), `network_left_out` and `last_error`.
+* Error codes: `automation_disabled` (the setting is off), `unknown_action`, `missing_minutes`, `invalid_minutes`, `minutes_out_of_range`, `vpn_consent_missing` (open AegisNet once and approve the VPN), `not_running` (a pause needs protection on), `app_locked` (with the app lock on, only "on" and the status are accepted), `start_refused` (Android did not let protection start from the background; open AegisNet).
+* Turning protection on takes a moment: `ok` means the command was taken. Ask for `GET_STATUS` a few seconds later to see `protected`.
+* The settings card has the same list under **Intent reference**, with a **Copy** button.

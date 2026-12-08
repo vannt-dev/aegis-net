@@ -189,6 +189,12 @@ class AppStrings {
           'Block trackers hidden behind a site\'s own address',
       'settings_cname_desc':
           'Some sites run trackers under their own domain name, pointed at a tracking company. AegisNet blocks those too. A domain you allow is never blocked this way; turn this off if a site stops working.',
+      'automation_title': 'Allow automation apps',
+      'automation_desc':
+          'Lets apps such as Tasker, MacroDroid or Automate turn protection on or off, pause it and read its status. Only apps you granted the AegisNet control permission can send commands, and only while this is on. With the app lock on, they can only turn protection on.',
+      'automation_reference': 'Intent reference',
+      'automation_copy': 'Copy',
+      'automation_copied': 'Intent reference copied',
       'test_domain_title': 'Test a domain',
       'test_domain_hint': 'e.g. ads.example.com',
       'test_domain_run': 'TEST',
@@ -490,6 +496,12 @@ class AppStrings {
           'Chặn trình theo dõi núp dưới địa chỉ của chính trang web',
       'settings_cname_desc':
           'Một số trang chạy trình theo dõi dưới tên miền của chính họ, trỏ tới một công ty theo dõi. AegisNet chặn cả những trình theo dõi này. Tên miền bạn đã cho phép sẽ không bao giờ bị chặn theo cách này; hãy tắt nếu một trang web ngừng hoạt động.',
+      'automation_title': 'Cho phép ứng dụng tự động hoá',
+      'automation_desc':
+          'Cho các ứng dụng như Tasker, MacroDroid hay Automate bật, tắt, tạm dừng bảo vệ và đọc trạng thái. Chỉ ứng dụng bạn đã cấp quyền điều khiển AegisNet mới gửi lệnh được, và chỉ khi mục này đang bật. Khi bật khoá ứng dụng, chúng chỉ có thể bật bảo vệ.',
+      'automation_reference': 'Tham chiếu intent',
+      'automation_copy': 'Sao chép',
+      'automation_copied': 'Đã sao chép tham chiếu intent',
       'test_domain_title': 'Kiểm tra tên miền',
       'test_domain_hint': 'vd. ads.example.com',
       'test_domain_run': 'KIỂM TRA',
@@ -785,6 +797,12 @@ class AppStrings {
       'settings_cname_title': '사이트 자체 주소 뒤에 숨은 추적기 차단',
       'settings_cname_desc':
           '일부 사이트는 자체 도메인 이름 아래에서 추적 회사를 가리키는 추적기를 운영합니다. AegisNet은 이것도 차단합니다. 허용한 도메인은 이 방식으로 절대 차단되지 않습니다. 사이트가 작동하지 않으면 끄세요.',
+      'automation_title': '자동화 앱 허용',
+      'automation_desc':
+          'Tasker, MacroDroid, Automate 같은 앱이 보호를 켜거나 끄고, 일시 중지하고, 상태를 읽을 수 있게 합니다. AegisNet 제어 권한을 허용한 앱만, 이 설정이 켜져 있을 때만 명령을 보낼 수 있습니다. 앱 잠금이 켜져 있으면 보호를 켜는 것만 가능합니다.',
+      'automation_reference': '인텐트 참조',
+      'automation_copy': '복사',
+      'automation_copied': '인텐트 참조를 복사했습니다',
       'test_domain_title': '도메인 테스트',
       'test_domain_hint': '예: ads.example.com',
       'test_domain_run': '테스트',
@@ -1067,6 +1085,12 @@ class AppStrings {
       'settings_cname_title': 'サイト自身のアドレスに隠れたトラッカーをブロック',
       'settings_cname_desc':
           '一部のサイトは自社ドメイン名の下でトラッキング企業を指すトラッカーを運用しています。AegisNetはそれもブロックします。許可したドメインがこの方法でブロックされることはありません。サイトが動かなくなったらオフにしてください。',
+      'automation_title': '自動化アプリを許可',
+      'automation_desc':
+          'Tasker、MacroDroid、Automate などのアプリが保護のオン・オフ、一時停止、状態の取得を行えるようにします。AegisNet の操作権限を許可したアプリだけが、この設定がオンの間だけコマンドを送れます。アプリロックがオンのときは、保護をオンにすることしかできません。',
+      'automation_reference': 'インテントの一覧',
+      'automation_copy': 'コピー',
+      'automation_copied': 'インテントの一覧をコピーしました',
       'test_domain_title': 'ドメインをテスト',
       'test_domain_hint': '例: ads.example.com',
       'test_domain_run': 'テスト',
