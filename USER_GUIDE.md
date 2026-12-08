@@ -139,7 +139,7 @@ Chuyển sang tab **Settings**:
 
 ## 13. Ứng Dụng Tự Động Hoá (Android)
 * Trong **Cài đặt**, bật **Cho phép ứng dụng tự động hoá** để một ứng dụng như Tasker, MacroDroid hay Automate điều khiển bảo vệ. Mặc định tắt, và khi tắt mọi lệnh đều bị từ chối. Khi bật khóa ứng dụng, bật mục này sẽ hỏi mã PIN.
-* Ứng dụng tự động hoá cũng phải có quyền **control AegisNet protection** (`com.aegisnet.app.permission.CONTROL_PROTECTION`). Android hỏi bạn trước khi cấp, và bạn có thể thu hồi trong phần quyền của ứng dụng đó ở Cài đặt Android. Ứng dụng không khai báo quyền này thì không gửi lệnh tới AegisNet được.
+* Ứng dụng tự động hoá cũng phải có quyền **control AegisNet protection** (`com.aegisnet.app.permission.CONTROL_PROTECTION`). Ứng dụng chỉ có được quyền này nếu nó xin quyền (phải ghi tên quyền trong khai báo của chính nó); khi đó Android hỏi bạn trước khi cấp, và bạn có thể thu hồi trong phần quyền của ứng dụng đó ở Cài đặt Android. Hãy xem tài liệu của ứng dụng tự động hoá để biết nó có xin được quyền do ứng dụng khác định nghĩa hay không. Không có quyền này, ứng dụng không gửi lệnh tới AegisNet được.
 * Gửi một **broadcast** tới gói `com.aegisnet.app`, lớp `com.aegisnet.app.AutomationReceiver`, với một trong các action sau:
 
 | Action | Extra | Tác dụng |

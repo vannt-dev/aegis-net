@@ -140,7 +140,7 @@ So that someone else holding the phone cannot turn protection off or loosen the 
 
 ## 13. Automation Apps (Android)
 * In **Settings**, turn on **Allow automation apps** to let an app such as Tasker, MacroDroid or Automate control protection. It is off by default, and with it off every command is refused. With the app lock on, turning it on asks for the PIN.
-* The automation app must also hold the permission **control AegisNet protection** (`com.aegisnet.app.permission.CONTROL_PROTECTION`). Android asks you before granting it, and you can take it back under the app's permissions in Android Settings. An app that does not list this permission cannot reach AegisNet at all.
+* The automation app must also hold the permission **control AegisNet protection** (`com.aegisnet.app.permission.CONTROL_PROTECTION`). An app can hold it only if it asks for it (it must name the permission in its own declaration); Android then asks you before granting it, and you can take it back under that app's permissions in Android Settings. Check your automation app's documentation for whether it can ask for a permission defined by another app. Without the permission, an app cannot reach AegisNet at all.
 * Send a **broadcast** to package `com.aegisnet.app`, class `com.aegisnet.app.AutomationReceiver`, with one of these actions:
 
 | Action | Extras | What it does |
