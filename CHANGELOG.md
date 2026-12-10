@@ -6,6 +6,31 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-10
+
+Let automation apps you choose control protection.
+
+### Added
+
+- **Automation apps (Android):** Tasker, MacroDroid, Automate or a similar app
+  can turn protection on or off, pause it for 1 to 60 minutes and read its
+  status through broadcast intents, and get an answer back. Commands are
+  taken only while **Allow automation apps** is on in Settings (off by
+  default; turning it on asks for the PIN when the app lock is on) and only
+  from apps on the new **Allowed apps** list (empty by default). When Android
+  does not identify the sending app (before Android 14, or an app that does
+  not share it), an app that names itself in the `sender` extra may only
+  turn protection on. With the app lock on, automation can only turn
+  protection on. Settings shows a copyable intent reference. AegisNet has no
+  profiles, so there is no profile command.
+
+### Fixed
+
+- **iOS (not usable yet):** `ios/add_packet_tunnel_target.rb` now produces a
+  project that builds. It used to end in "Cycle inside Runner", left the app
+  without the engine's functions, and gave the extension no version. Built on
+  a macOS runner only; not signed and not run on a device.
+
 ## [1.12.1] — 2026-11-27
 
 Maintenance release.
