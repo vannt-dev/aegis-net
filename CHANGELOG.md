@@ -6,6 +6,10 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-10
+
+Let automation apps you choose control protection.
+
 ### Added
 
 - **Automation apps (Android):** Tasker, MacroDroid, Automate or a similar app
