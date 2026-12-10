@@ -102,6 +102,22 @@
                 android:resource="@xml/aegis_widget_info" />
         </receiver>
 
+        <!-- Commands from automation apps (Tasker, MacroDroid, Automate).
+             Exported with no permission: such apps cannot hold one another
+             app defines. The receiver itself takes a command only while
+             "Allow automation apps" is on, and only from an app on the
+             user's list of allowed apps. -->
+        <receiver
+            android:name=".AutomationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.aegisnet.app.automation.PROTECTION_ON" />
+                <action android:name="com.aegisnet.app.automation.PROTECTION_OFF" />
+                <action android:name="com.aegisnet.app.automation.PAUSE" />
+                <action android:name="com.aegisnet.app.automation.GET_STATUS" />
+            </intent-filter>
+        </receiver>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

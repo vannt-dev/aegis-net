@@ -257,6 +257,9 @@ class MainActivity: FlutterActivity() {
                     val packages = call.argument<List<String>>("packages") ?: emptyList()
                     result.success(resolvePackageUids(this, packages))
                 }
+                // Apps to pick from for the automation list: the ones with a
+                // launcher icon, which are the only ones this app may see.
+                "listLauncherApps" -> result.success(listLauncherApps())
                 else -> result.notImplemented()
             }
         }
@@ -425,6 +428,20 @@ class MainActivity: FlutterActivity() {
             }
         }
         return false
+    }
+
+    private fun listLauncherApps(): List<Map<String, String>> = try {
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        @Suppress("DEPRECATION")
+        packageManager.queryIntentActivities(launcher, 0)
+            .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
+            .filter { it.first != packageName }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+            .map { mapOf("package" to it.first, "label" to it.second) }
+    } catch (e: Exception) {
+        Log.w(TAG, "Could not list the installed apps", e)
+        emptyList()
     }
 
     private fun resolveApp(uid: Int): Map<String, Any?> {
