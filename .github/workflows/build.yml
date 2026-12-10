@@ -251,6 +251,17 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "job results: $RESULTS"
-          case " $RESULTS " in
-            *" failure "*|*" cancelled "*) exit 1 ;;
-          esac
+          read -ra results <<< "$RESULTS"
+          if [ "${#results[@]}" -eq 0 ]; then
+            echo "::error::no job reported a result"
+            exit 1
+          fi
+          for result in "${results[@]}"; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "::error::a job ended as \"$result\": every job must succeed or be skipped"
+                exit 1
+                ;;
+            esac
+          done
