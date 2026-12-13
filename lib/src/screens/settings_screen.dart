@@ -592,6 +592,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 24),
 
+          // YouTube Restricted Mode
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF161B22),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.smart_display_rounded,
+                        color: Colors.cyanAccent, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        AppStrings.get('settings_youtube_title'),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  AppStrings.get('settings_youtube_desc'),
+                  style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (level, label) in const [
+                      (youtubeRestrictionOff, 'settings_youtube_off'),
+                      (youtubeRestrictionModerate, 'settings_youtube_moderate'),
+                      (youtubeRestrictionStrict, 'settings_youtube_strict'),
+                    ])
+                      ChoiceChip(
+                        key: Key('youtube_restriction_$level'),
+                        label: Text(AppStrings.get(label)),
+                        selected: vpn.youtubeRestriction == level,
+                        selectedColor:
+                            Colors.cyanAccent.withValues(alpha: 0.25),
+                        onSelected: (_) async {
+                          // Loosening it is a parent's call, like turning
+                          // any other protection off.
+                          if (level < vpn.youtubeRestriction &&
+                              !await requirePin(context)) {
+                            return;
+                          }
+                          await vpn.setYoutubeRestriction(level);
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
           // Which networks protection applies on (the Android tunnel only).
           if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
             const NetworkRuleCard(),

@@ -26,6 +26,7 @@ class ConfigSyncService {
       'schedule_enabled': prefs.getBool('schedule_enabled') ?? false,
       'block_cname_trackers': prefs.getBool('block_cname_trackers') ?? true,
       'block_idn_domains': prefs.getBool('block_idn_domains') ?? false,
+      'youtube_restriction': prefs.getInt('youtube_restriction') ?? 0,
       prefNetworkScope:
           prefs.getString(prefNetworkScope) ?? NetworkScope.all.stored,
       prefSsidExceptionsOn: prefs.getBool(prefSsidExceptionsOn) ?? false,
@@ -72,6 +73,10 @@ class ConfigSyncService {
       if (data['block_idn_domains'] is bool) {
         await prefs.setBool(
             'block_idn_domains', data['block_idn_domains'] as bool);
+      }
+      final youtube = data['youtube_restriction'];
+      if (youtube is int && youtube >= 0 && youtube <= 2) {
+        await prefs.setInt('youtube_restriction', youtube);
       }
       final scope = data[prefNetworkScope];
       if (scope is String &&

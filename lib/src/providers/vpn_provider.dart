@@ -8,6 +8,12 @@ import 'daily_history.dart';
 import 'network_rule.dart';
 import '../services/rule_downloader_service.dart';
 
+/// Saved YouTube Restricted Mode level, and its values (the engine's).
+const String prefYoutubeRestriction = 'youtube_restriction';
+const int youtubeRestrictionOff = 0;
+const int youtubeRestrictionModerate = 1;
+const int youtubeRestrictionStrict = 2;
+
 class DnsLogItem {
   final String id;
   final String domain;
@@ -526,6 +532,7 @@ class VpnProvider extends ChangeNotifier {
     AegisBridge.setBlockDohHosts(_interceptHardcodedDns);
     AegisBridge.setAliasBlocking(_blockAliasTrackers);
     AegisBridge.setBlockIdnDomains(_blockIdnDomains);
+    AegisBridge.setYoutubeRestriction(_youtubeRestriction);
     await _applyBlockedApps();
     AegisBridge.setUpstreamDns(_dohTargetFrom(_upstreamDns));
     AegisBridge.setCategory(0, _blockAds);
@@ -573,6 +580,9 @@ class VpnProvider extends ChangeNotifier {
       _interceptHardcodedDns = prefs.getBool('intercept_hardcoded_dns') ?? true;
       _blockAliasTrackers = prefs.getBool(_prefBlockAliasTrackers) ?? true;
       _blockIdnDomains = prefs.getBool(_prefBlockIdnDomains) ?? false;
+      _youtubeRestriction =
+          (prefs.getInt(prefYoutubeRestriction) ?? youtubeRestrictionOff)
+              .clamp(youtubeRestrictionOff, youtubeRestrictionStrict);
       _networkScope =
           NetworkScope.fromStored(prefs.getString(prefNetworkScope));
       _ssidExceptionsOn = prefs.getBool(prefSsidExceptionsOn) ?? false;
@@ -1191,6 +1201,26 @@ class VpnProvider extends ChangeNotifier {
 
   /// The name of the Wi-Fi network in use, or null when it cannot be read.
   Future<String?> currentWifiSsid() => AegisBridge.currentWifiSsid();
+
+  int _youtubeRestriction = youtubeRestrictionOff;
+
+  /// YouTube Restricted Mode: [youtubeRestrictionOff] (the default),
+  /// [youtubeRestrictionModerate] or [youtubeRestrictionStrict]. It hides
+  /// videos and comments for everyone on the device, so it is off by default.
+  int get youtubeRestriction => _youtubeRestriction;
+
+  Future<void> setYoutubeRestriction(int level) async {
+    await _ready;
+    level = level.clamp(youtubeRestrictionOff, youtubeRestrictionStrict);
+    if (level == _youtubeRestriction) return;
+    _youtubeRestriction = level;
+    AegisBridge.setYoutubeRestriction(level);
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(prefYoutubeRestriction, level);
+    } catch (_) {}
+  }
 
   Future<void> _tunnelRebuild = Future.value();
 
