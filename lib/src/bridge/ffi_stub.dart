@@ -22,6 +22,7 @@ class AegisNativeBindings {
   static void setBlockDohHosts(bool enabled) {}
   static void setCnameUncloaking(bool enabled) {}
   static void setBlockIdnDomains(bool enabled) {}
+  static void setYoutubeRestriction(int level) {}
   static void setBlockedUids(List<int> uids) {}
   static void clearDownloadedRules() {}
   static void setUpstreamDns(String upstream) {}

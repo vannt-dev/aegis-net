@@ -625,6 +625,22 @@ class AegisBridge {
   }
 
   @visibleForTesting
+  static void Function(int level)? debugSetYoutubeRestrictionOverride;
+
+  /// YouTube Restricted Mode: 0 off, 1 moderate, 2 strict.
+  static void setYoutubeRestriction(int level) {
+    final override = debugSetYoutubeRestrictionOverride;
+    if (override != null) {
+      override(level);
+      return;
+    }
+    if (_useNativeFfi) {
+      AegisNativeBindings.setYoutubeRestriction(level);
+    }
+    publishSettings();
+  }
+
+  @visibleForTesting
   static void Function(int categoryId, bool enabled)? debugSetCategoryOverride;
 
   @visibleForTesting

@@ -146,7 +146,7 @@ class AppStrings {
       'reason_bypass':
           'Blocked so apps cannot get around the filter (a public secure-DNS server)',
       'reason_safesearch':
-          'Sent to the SafeSearch version of the search engine',
+          'Sent to the restricted version (SafeSearch or YouTube Restricted Mode)',
       'reason_custom_host': 'Answered by your custom host mapping',
       'reason_allowlist': 'Allowed by your allow list',
       'reason_temporary_allow': 'Allowed for a while',
@@ -185,6 +185,12 @@ class AppStrings {
       'settings_idn_title': 'Block look-alike international domains',
       'settings_idn_desc':
           'Phishing sites can use letters from other alphabets to imitate a real address, such as a Cyrillic "а" in place of a Latin "a". When this is on, AegisNet blocks every domain name with letters beyond plain a-z, accented letters included (in technical form, any name with a part starting "xn--"). Domains on your allow list still work. Leave it off if you visit sites whose addresses use such letters.',
+      'settings_youtube_title': 'YouTube Restricted Mode',
+      'settings_youtube_desc':
+          'Hides videos and comments that may be inappropriate on YouTube, in the browser and in the YouTube app, for everyone using this device. Strict hides more than Moderate. While it is on here, a signed-in account cannot turn it off. Some videos you expect may be hidden. A change can take a few minutes to show while apps still remember the old answer.',
+      'settings_youtube_off': 'Off',
+      'settings_youtube_moderate': 'Moderate',
+      'settings_youtube_strict': 'Strict',
       'settings_cname_title':
           'Block trackers hidden behind a site\'s own address',
       'settings_cname_desc':
@@ -461,7 +467,8 @@ class AppStrings {
       'reason_app': 'Ứng dụng này bị chặn mọi truy vấn tên miền',
       'reason_bypass':
           'Bị chặn để ứng dụng không lách được bộ lọc (máy chủ DNS bảo mật công cộng)',
-      'reason_safesearch': 'Chuyển sang bản SafeSearch của công cụ tìm kiếm',
+      'reason_safesearch':
+          'Chuyển sang bản bị hạn chế (SafeSearch hoặc Chế độ hạn chế của YouTube)',
       'reason_custom_host': 'Trả lời theo ánh xạ máy chủ tùy chỉnh của bạn',
       'reason_allowlist': 'Được cho phép bởi danh sách cho phép của bạn',
       'reason_temporary_allow': 'Được cho phép tạm thời',
@@ -498,6 +505,12 @@ class AppStrings {
       'settings_idn_title': 'Chặn tên miền quốc tế dễ bị giả mạo',
       'settings_idn_desc':
           'Trang lừa đảo có thể dùng chữ cái của bảng chữ khác để giả một địa chỉ thật, ví dụ chữ "а" Kirin thay cho chữ "a" Latinh. Khi bật, AegisNet chặn mọi tên miền có chữ ngoài a-z thông thường, kể cả chữ có dấu (ở dạng kỹ thuật là mọi tên có một phần bắt đầu bằng "xn--"). Tên miền trong danh sách cho phép của bạn vẫn dùng được. Hãy để tắt nếu bạn hay vào các trang có địa chỉ dùng những chữ như vậy (kể cả tên miền tiếng Việt có dấu).',
+      'settings_youtube_title': 'Chế độ hạn chế của YouTube',
+      'settings_youtube_desc':
+          'Ẩn video và bình luận có thể không phù hợp trên YouTube, cả trong trình duyệt lẫn ứng dụng YouTube, cho mọi người dùng thiết bị này. Mức Nghiêm ngặt ẩn nhiều hơn mức Vừa phải. Khi đang bật ở đây, tài khoản đã đăng nhập không tự tắt được. Một số video bạn muốn xem có thể bị ẩn. Thay đổi có thể mất vài phút mới có hiệu lực, trong lúc các ứng dụng còn nhớ kết quả cũ.',
+      'settings_youtube_off': 'Tắt',
+      'settings_youtube_moderate': 'Vừa phải',
+      'settings_youtube_strict': 'Nghiêm ngặt',
       'settings_cname_title':
           'Chặn trình theo dõi núp dưới địa chỉ của chính trang web',
       'settings_cname_desc':
@@ -769,7 +782,7 @@ class AppStrings {
       'reason_custom_rule': '내 차단 목록으로 차단됨',
       'reason_app': '이 앱은 모든 조회가 차단되어 있습니다',
       'reason_bypass': '앱이 필터를 우회하지 못하도록 차단됨 (공용 보안 DNS 서버)',
-      'reason_safesearch': '검색 엔진의 세이프서치 버전으로 연결됨',
+      'reason_safesearch': '제한된 버전으로 연결됨 (세이프서치 또는 YouTube 제한 모드)',
       'reason_custom_host': '내 사용자 지정 호스트 매핑으로 응답함',
       'reason_allowlist': '내 허용 목록으로 허용됨',
       'reason_temporary_allow': '잠시 허용됨',
@@ -806,6 +819,12 @@ class AppStrings {
       'settings_idn_title': '모양이 비슷한 국제화 도메인 차단',
       'settings_idn_desc':
           '피싱 사이트는 다른 문자 체계의 글자로 실제 주소를 흉내 낼 수 있습니다. 예를 들어 라틴 문자 "a" 대신 키릴 문자 "а"를 씁니다. 이 기능을 켜면 AegisNet은 악센트 문자를 포함해 기본 a-z 이외의 글자가 들어간 모든 도메인 이름(기술적 형태로는 "xn--"로 시작하는 부분이 있는 이름)을 차단합니다. 허용 목록에 있는 도메인은 계속 작동합니다. 한글 도메인처럼 이런 글자를 쓰는 주소의 사이트를 방문한다면 꺼 두세요.',
+      'settings_youtube_title': 'YouTube 제한 모드',
+      'settings_youtube_desc':
+          '이 기기를 쓰는 모든 사람에게 브라우저와 YouTube 앱에서 부적절할 수 있는 동영상과 댓글을 숨깁니다. 엄격은 보통보다 더 많이 숨깁니다. 여기서 켜져 있는 동안에는 로그인한 계정에서 끌 수 없습니다. 보려던 동영상이 일부 숨겨질 수 있습니다. 앱이 이전 응답을 기억하는 동안에는 변경 사항이 적용되기까지 몇 분 걸릴 수 있습니다.',
+      'settings_youtube_off': '끄기',
+      'settings_youtube_moderate': '보통',
+      'settings_youtube_strict': '엄격',
       'settings_cname_title': '사이트 자체 주소 뒤에 숨은 추적기 차단',
       'settings_cname_desc':
           '일부 사이트는 자체 도메인 이름 아래에서 추적 회사를 가리키는 추적기를 운영합니다. AegisNet은 이것도 차단합니다. 허용한 도메인은 이 방식으로 절대 차단되지 않습니다. 사이트가 작동하지 않으면 끄세요.',
@@ -1063,7 +1082,7 @@ class AppStrings {
       'reason_custom_rule': 'あなたのブロックリストでブロック',
       'reason_app': 'このアプリはすべての名前解決がブロックされています',
       'reason_bypass': 'アプリがフィルターを回避しないようブロック(公開のセキュアDNSサーバー)',
-      'reason_safesearch': '検索エンジンのセーフサーチ版へ転送',
+      'reason_safesearch': '制限付きの版へ転送(セーフサーチまたは YouTube 制限付きモード)',
       'reason_custom_host': 'あなたのカスタムホスト設定で応答',
       'reason_allowlist': 'あなたの許可リストで許可',
       'reason_temporary_allow': '一時的に許可',
@@ -1099,6 +1118,12 @@ class AppStrings {
       'settings_idn_title': '見た目が紛らわしい国際化ドメインをブロック',
       'settings_idn_desc':
           'フィッシングサイトは別の文字体系の文字で本物のアドレスを装うことがあります。たとえばラテン文字の「a」の代わりにキリル文字の「а」を使います。オンにすると、AegisNetはアクセント付き文字を含め、基本のa-z以外の文字を含むすべてのドメイン名(技術的な形式では「xn--」で始まる部分を含む名前)をブロックします。許可リストにあるドメインは引き続き使えます。日本語ドメインなど、こうした文字を使うアドレスのサイトを見る場合はオフのままにしてください。',
+      'settings_youtube_title': 'YouTube 制限付きモード',
+      'settings_youtube_desc':
+          'このデバイスを使うすべての人に対し、ブラウザとYouTubeアプリで不適切な可能性のある動画とコメントを非表示にします。「厳しい」は「中」より多くを非表示にします。ここでオンの間は、ログインしたアカウントからオフにできません。見たい動画が一部表示されなくなることがあります。アプリが以前の応答を覚えている間は、変更の反映に数分かかることがあります。',
+      'settings_youtube_off': 'オフ',
+      'settings_youtube_moderate': '中',
+      'settings_youtube_strict': '厳しい',
       'settings_cname_title': 'サイト自身のアドレスに隠れたトラッカーをブロック',
       'settings_cname_desc':
           '一部のサイトは自社ドメイン名の下でトラッキング企業を指すトラッカーを運用しています。AegisNetはそれもブロックします。許可したドメインがこの方法でブロックされることはありません。サイトが動かなくなったらオフにしてください。',

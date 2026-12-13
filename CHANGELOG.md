@@ -6,6 +6,26 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.14.0] — 2026-12-13
+
+YouTube Restricted Mode and SafeSearch on Bing.
+
+### Added
+
+- **YouTube Restricted Mode.** A new choice in Settings (Off, Moderate or
+  Strict) hides videos and comments that may be inappropriate on YouTube, in
+  the browser and in the YouTube app, for everyone using the device. Off by
+  default; lowering it asks for the PIN when the app lock is on, and backups
+  carry the setting.
+- **SafeSearch on Bing.** Bing searches now use Bing's strict SafeSearch, like
+  Google and DuckDuckGo already did.
+
+### Changed
+
+- A site you block with your own rules or a blocklist now stays blocked even
+  when it has a SafeSearch or restricted version (Google, Bing, DuckDuckGo,
+  YouTube); before, it was sent to that version instead.
+
 ## [1.13.0] — 2026-12-10
 
 Let automation apps you choose control protection.

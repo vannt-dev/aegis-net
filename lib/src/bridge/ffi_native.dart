@@ -119,6 +119,7 @@ class AegisNativeBindings {
   static AegisExplainDart? _explainDomain;
   static AegisSetFlagDart? _setCnameUncloaking;
   static AegisSetFlagDart? _setBlockIdnDomains;
+  static AegisSetFlagDart? _setYoutubeRestriction;
   static AegisAddDomainUntilDart? _addWhitelistUntil;
   static AegisHistoryOpenDart? _historyOpen;
   static AegisHistoryFlushDart? _historyFlush;
@@ -224,6 +225,9 @@ class AegisNativeBindings {
         _setBlockIdnDomains = _optional(() => _lib!
             .lookupFunction<AegisSetFlagC, AegisSetFlagDart>(
                 'aegis_set_block_idn_domains'));
+        _setYoutubeRestriction = _optional(() => _lib!
+            .lookupFunction<AegisSetFlagC, AegisSetFlagDart>(
+                'aegis_set_youtube_restriction'));
         _addWhitelistUntil = _optional(() => _lib!
             .lookupFunction<AegisAddDomainUntilC, AegisAddDomainUntilDart>(
                 'aegis_add_whitelist_until'));
@@ -354,6 +358,13 @@ class AegisNativeBindings {
   static void setBlockIdnDomains(bool enabled) {
     if (!_isLoaded || _setBlockIdnDomains == null) return;
     _setBlockIdnDomains!(enabled ? 1 : 0);
+  }
+
+  /// YouTube Restricted Mode level (0 off, 1 moderate, 2 strict). A no-op on
+  /// an engine that predates the setting.
+  static void setYoutubeRestriction(int level) {
+    if (!_isLoaded || _setYoutubeRestriction == null) return;
+    _setYoutubeRestriction!(level);
   }
 
   static void setBlockDohHosts(bool enabled) {
