@@ -638,7 +638,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         key: Key('youtube_restriction_$level'),
                         label: Text(AppStrings.get(label)),
                         selected: vpn.youtubeRestriction == level,
-                        selectedColor: Colors.cyanAccent.withValues(alpha: 0.25),
+                        selectedColor:
+                            Colors.cyanAccent.withValues(alpha: 0.25),
                         onSelected: (_) async {
                           // Loosening it is a parent's call, like turning
                           // any other protection off.

@@ -28,11 +28,11 @@ void main() {
     AegisBridge.debugSetYoutubeRestrictionOverride = engineLevel.add;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
-          if (call.method == 'getVpnDiagnostics') {
-            return <String, dynamic>{'sdkInt': 34};
-          }
-          return null;
-        });
+      if (call.method == 'getVpnDiagnostics') {
+        return <String, dynamic>{'sdkInt': 34};
+      }
+      return null;
+    });
   });
 
   tearDown(() {

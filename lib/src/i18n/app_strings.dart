@@ -467,7 +467,8 @@ class AppStrings {
       'reason_app': 'Ứng dụng này bị chặn mọi truy vấn tên miền',
       'reason_bypass':
           'Bị chặn để ứng dụng không lách được bộ lọc (máy chủ DNS bảo mật công cộng)',
-      'reason_safesearch': 'Chuyển sang bản bị hạn chế (SafeSearch hoặc Chế độ hạn chế của YouTube)',
+      'reason_safesearch':
+          'Chuyển sang bản bị hạn chế (SafeSearch hoặc Chế độ hạn chế của YouTube)',
       'reason_custom_host': 'Trả lời theo ánh xạ máy chủ tùy chỉnh của bạn',
       'reason_allowlist': 'Được cho phép bởi danh sách cho phép của bạn',
       'reason_temporary_allow': 'Được cho phép tạm thời',
