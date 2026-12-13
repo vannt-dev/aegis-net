@@ -6,6 +6,10 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.14.0] — 2026-12-13
+
+YouTube Restricted Mode and SafeSearch on Bing.
+
 ### Added
 
 - **YouTube Restricted Mode.** A new choice in Settings (Off, Moderate or
