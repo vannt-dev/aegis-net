@@ -42,7 +42,8 @@ flowchart LR
 - **⚡ DNS Cache**: Answers already seen are served from memory until they expire, for low latency.
 - **🗺️ Local DNS Mapping & Custom Hosts**: Define custom internal DNS host overrides (`domain` -> `IP`, e.g. `myrouter.local` -> `192.168.1.1`) with real-time UI control.
 - **⏰ Scheduled Quiet Hours (Parental Controls)**: Automatic category filter activation during configured quiet hours (e.g. 22:00 - 06:00).
-- **🔒 Enforced SafeSearch**: Exact-host SafeSearch rewriting for Google & DuckDuckGo (unrelated subdomains such as `mail.google.com` are never touched).
+- **🔒 Enforced SafeSearch**: Exact-host SafeSearch rewriting for Google, Bing & DuckDuckGo (unrelated subdomains such as `mail.google.com` are never touched).
+- **📺 YouTube Restricted Mode (optional)**: Moderate or Strict, in the browser and the YouTube app, for everyone on the device. Off by default; lowering it asks for the PIN when the app lock is on.
 - **🌐 DNS-over-HTTPS, DNS-over-TLS & DNS-over-QUIC**: Encrypted upstream over DoH (RFC 8484, `application/dns-message`), DoT (RFC 7858, port 853) or DoQ (RFC 9250, UDP port 853). The built-in providers (Cloudflare, Google, AdGuard, Quad9) use DoH with IP-literal endpoints to avoid resolver bootstrap loops; a custom resolver can be an `https://` URL, a `tls://host[:port][#name]` target or a `quic://host[:port][#name]` target, where `#name` is the certificate name to verify when the host is an address.
 - **💻 Desktop (experimental)**: Windows, macOS and Linux builds include a local DNS resolver (`DesktopDnsProxy`) to point the operating system at. It needs an engine library built by hand; see the platform table.
 - **🔌 Always-on VPN & Quick Settings tile (Android)**: Choose AegisNet as Android's Always-on VPN to protect from boot, or switch protection from the Quick Settings tile. A tunnel started this way, with the app closed, filters with your lists and settings.
