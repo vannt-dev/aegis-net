@@ -1255,14 +1255,32 @@ class VpnProvider extends ChangeNotifier {
       _saveListPref('bypass_apps', _bypassApps);
       _saveAppChoices();
       notifyListeners();
+      _sendBypassApps();
     }
   }
 
   void removeBypassApp(String packageName) {
-    _bypassApps.remove(packageName);
+    if (!_bypassApps.remove(packageName)) return;
     _saveListPref('bypass_apps', _bypassApps);
     _saveAppChoices();
     notifyListeners();
+    _sendBypassApps();
+  }
+
+  /// The service builds the tunnel with the list it was started with and
+  /// keeps it for new apps and restarts, so a running tunnel gets the new
+  /// list and rebuilds itself in place. A stop followed by a start could see
+  /// the start lost to the service's own shutdown, leaving protection off.
+  Future<void> _sendBypassApps() {
+    final send = _tunnelRebuild.then((_) async {
+      // A paused tunnel is sent the list when the pause ends.
+      if (!_isVpnActive || isPaused) return;
+      await AegisBridge.resumeVpn(
+          bypassApps: List.of(_bypassApps),
+          interceptHardcodedDns: _interceptHardcodedDns);
+    });
+    _tunnelRebuild = send;
+    return send;
   }
 
   String _newAppPolicy = newAppFilter;
