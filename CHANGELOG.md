@@ -6,6 +6,11 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.15.0] — 2026-12-17
+
+A choice for newly installed apps, and settings that apply to a running tunnel
+without dropping protection.
+
 ### Added
 
 - **New apps (Android).** A new card in Settings chooses what happens to an
