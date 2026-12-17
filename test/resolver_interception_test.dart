@@ -30,6 +30,7 @@ void main() {
       switch (call.method) {
         case 'startVpn':
         case 'stopVpn':
+        case 'resumeVpn':
           return true;
         case 'getVpnDiagnostics':
           return <String, dynamic>{'sdkInt': 34};
@@ -75,7 +76,10 @@ void main() {
     vpn.dispose();
   });
 
-  test('changing the switch while protected rebuilds the tunnel', () async {
+  test('changing the switch while protected rebuilds the tunnel in place',
+      () async {
+    // A stop followed by a start could lose the start to the service's own
+    // shutdown and leave protection off.
     final vpn = VpnProvider(enableSimulation: false);
     await pumpEventQueue();
     await vpn.toggleVpn();
@@ -83,7 +87,35 @@ void main() {
 
     await vpn.setInterceptHardcodedDns(false);
 
-    expect(calls.map((c) => c.method), ['stopVpn', 'startVpn']);
+    expect(calls.map((c) => c.method), ['resumeVpn']);
+    expect((calls.last.arguments as Map)['interceptHardcodedDns'], isFalse);
+    expect(vpn.isVpnActive, isTrue);
+    vpn.dispose();
+  });
+
+  test('with no tunnel up to rebuild, one is started without a stop', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_channel, (call) async {
+      calls.add(call);
+      switch (call.method) {
+        case 'startVpn':
+        case 'stopVpn':
+          return true;
+        case 'resumeVpn':
+          return false;
+        case 'getVpnDiagnostics':
+          return <String, dynamic>{'sdkInt': 34};
+      }
+      return null;
+    });
+    final vpn = VpnProvider(enableSimulation: false);
+    await pumpEventQueue();
+    await vpn.toggleVpn();
+    calls.clear();
+
+    await vpn.setInterceptHardcodedDns(false);
+
+    expect(calls.map((c) => c.method), ['resumeVpn', 'startVpn']);
     expect((calls.last.arguments as Map)['interceptHardcodedDns'], isFalse);
     expect(vpn.isVpnActive, isTrue);
     vpn.dispose();
@@ -91,13 +123,19 @@ void main() {
 
   test('flipping the switch twice in a row leaves the tunnel on the last value',
       () async {
-    // Like the service: a start while a tunnel is up changes nothing.
+    // Like the service: a start while a tunnel is up changes nothing, and a
+    // running tunnel takes the settings it is sent.
     bool? tunnelIntercepts;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
       switch (call.method) {
         case 'startVpn':
           tunnelIntercepts ??=
+              (call.arguments as Map)['interceptHardcodedDns'] as bool;
+          return true;
+        case 'resumeVpn':
+          if (tunnelIntercepts == null) return false;
+          tunnelIntercepts =
               (call.arguments as Map)['interceptHardcodedDns'] as bool;
           return true;
         case 'stopVpn':
@@ -132,7 +170,7 @@ void main() {
     await vpn.pauseProtection(const Duration(minutes: 5));
     calls.clear();
     await vpn.setInterceptHardcodedDns(true);
-    expect(calls.where((c) => c.method == 'startVpn'), isEmpty);
+    expect(calls.where((c) => c.method.endsWith('Vpn')), isEmpty);
     await vpn.resumeProtection();
     vpn.dispose();
   });
