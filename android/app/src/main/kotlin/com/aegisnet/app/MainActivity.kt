@@ -116,6 +116,17 @@ class MainActivity: FlutterActivity() {
                 }
             }
         }
+        // A new app was left out or blocked from its notification, or as the
+        // default; Dart takes the choice into its lists.
+        AegisVpnService.choicesListener = {
+            mainHandler.post {
+                try {
+                    channel.invokeMethod("newAppChoicesChanged", null)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not report a new app's choice", e)
+                }
+            }
+        }
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "startVpn" -> {
@@ -260,6 +271,8 @@ class MainActivity: FlutterActivity() {
                 // Apps to pick from for the automation list: the ones with a
                 // launcher icon, which are the only ones this app may see.
                 "listLauncherApps" -> result.success(listLauncherApps())
+                // Choices given to new apps here, handed over once.
+                "takeNewAppChoices" -> result.success(NewAppStore.take(this))
                 else -> result.notImplemented()
             }
         }
@@ -655,6 +668,7 @@ class MainActivity: FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         HeadlessRestore.uiEngineAlive = false
         AegisVpnService.stateListener = null
+        AegisVpnService.choicesListener = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

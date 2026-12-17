@@ -79,6 +79,7 @@ Switch to the **Analytics** tab:
 Switch to the **Settings** tab:
 * Under **App-by-App Split Tunneling**, enter the Package Name of an app (e.g., `com.zing.zalo` or `com.vietcombank.mobile`) and tap **ADD**.
 * Selected apps will bypass Aegis Local VPN and connect directly to the internet.
+* The **New apps** card (Android) chooses what happens to an app installed while protection is on: **Filter (as before)**, the default; **Leave out of the VPN**, for apps that refuse to run behind one; or **Block its lookups** (Android 10 and later). An app left out or blocked always comes with a notification whose buttons change the choice. Turn on **Notify me about every new app** to hear about filtered apps too. With the app lock on, the buttons can only tighten protection. Android tells AegisNet only about apps with a launcher icon, and only while protection is on.
 
 ---
 

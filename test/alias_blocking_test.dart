@@ -114,6 +114,9 @@ void main() {
     final finder = find.byKey(const Key('cname_switch'));
     await tester.scrollUntilVisible(finder, 300,
         scrollable: find.byType(Scrollable).first);
+    // Seen at the edge is not enough to tap its middle.
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
     expect(tester.widget<Switch>(finder).value, isTrue);
     expect(find.text("Block trackers hidden behind a site's own address"),
         findsOneWidget);

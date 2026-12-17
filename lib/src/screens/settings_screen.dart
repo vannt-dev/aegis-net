@@ -12,6 +12,7 @@ import '../i18n/app_strings.dart';
 import 'app_lock_screen.dart';
 import 'automation_card.dart';
 import 'network_rule_card.dart';
+import 'new_app_policy_card.dart';
 
 const Color emeraldColor = Color(0xFF10B981);
 const Color emeraldDarkColor = Color(0xFF065F46);
@@ -441,6 +442,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
 
           const SizedBox(height: 24),
+
+          // What happens to newly installed apps (the Android tunnel only).
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+            const NewAppPolicyCard(),
+            const SizedBox(height: 24),
+          ],
 
           // Bypass interception
           Container(

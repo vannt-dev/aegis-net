@@ -6,6 +6,7 @@ import 'app_info.dart';
 import 'block_reason.dart';
 import 'daily_history.dart';
 import 'network_rule.dart';
+import 'new_app_policy.dart';
 import '../services/rule_downloader_service.dart';
 
 /// Saved YouTube Restricted Mode level, and its values (the engine's).
@@ -384,6 +385,7 @@ class VpnProvider extends ChangeNotifier {
 
   VpnProvider({this.enableSimulation = true}) {
     AegisBridge.listenForTunnelState(onTunnelState);
+    AegisBridge.listenForNewAppChoices(takeNewAppChoices);
     _ready = _initialize();
     _startAutoSyncScheduler();
     _startScheduleWatcher();
@@ -391,6 +393,10 @@ class VpnProvider extends ChangeNotifier {
 
   Future<void> _initialize() async {
     await _initPreferences();
+    // Before the engine is filled, so a new app blocked while the app was
+    // closed is blocked from the first lookup.
+    await _mergeNewAppChoices();
+    await _saveAppChoices();
     await _bootstrapEngine();
     await _restoreFilterLists();
     // Last, so a window that ended while the app was closed hands the Adult
@@ -562,6 +568,7 @@ class VpnProvider extends ChangeNotifier {
   /// the UI still shows the previous lists.
   Future<void> reloadFromPreferences() async {
     await _initPreferences();
+    await _saveAppChoices();
     await _bootstrapEngine();
     // The networks protection applies on may have changed with it.
     await AegisBridge.applyNetworkRule();
@@ -583,6 +590,8 @@ class VpnProvider extends ChangeNotifier {
       _youtubeRestriction =
           (prefs.getInt(prefYoutubeRestriction) ?? youtubeRestrictionOff)
               .clamp(youtubeRestrictionOff, youtubeRestrictionStrict);
+      _newAppPolicy = parseNewAppPolicy(prefs.getString(prefNewAppPolicy));
+      _newAppNotify = prefs.getBool(prefNewAppNotify) ?? false;
       _networkScope =
           NetworkScope.fromStored(prefs.getString(prefNetworkScope));
       _ssidExceptionsOn = prefs.getBool(prefSsidExceptionsOn) ?? false;
@@ -1244,14 +1253,127 @@ class VpnProvider extends ChangeNotifier {
     if (!_bypassApps.contains(clean)) {
       _bypassApps.add(clean);
       _saveListPref('bypass_apps', _bypassApps);
+      _saveAppChoices();
       notifyListeners();
+      _sendBypassApps();
     }
   }
 
   void removeBypassApp(String packageName) {
-    _bypassApps.remove(packageName);
+    if (!_bypassApps.remove(packageName)) return;
     _saveListPref('bypass_apps', _bypassApps);
+    _saveAppChoices();
     notifyListeners();
+    _sendBypassApps();
+  }
+
+  /// The service builds the tunnel with the list it was started with and
+  /// keeps it for new apps and restarts, so a running tunnel gets the new
+  /// list and rebuilds itself in place. A stop followed by a start could see
+  /// the start lost to the service's own shutdown, leaving protection off.
+  Future<void> _sendBypassApps() {
+    final send = _tunnelRebuild.then((_) async {
+      // A paused tunnel is sent the list when the pause ends.
+      if (!_isVpnActive || isPaused) return;
+      await AegisBridge.resumeVpn(
+          bypassApps: List.of(_bypassApps),
+          interceptHardcodedDns: _interceptHardcodedDns);
+    });
+    _tunnelRebuild = send;
+    return send;
+  }
+
+  String _newAppPolicy = newAppFilter;
+  bool _newAppNotify = false;
+
+  /// What happens to an app installed while protection is on:
+  /// [newAppFilter] (the default), [newAppExclude] or [newAppBlock].
+  String get newAppPolicy => _newAppPolicy;
+
+  /// Whether every new app is announced, not only those left out or blocked.
+  bool get newAppNotify => _newAppNotify;
+
+  /// Blocking new apps needs Android 10, like blocking one app. The version
+  /// is known only once the tunnel has run; until then blocking is offered,
+  /// and the Android side filters instead on an older version.
+  bool get newAppBlockOffered =>
+      _androidSdkInt == 0 || perAppSupported || _newAppPolicy == newAppBlock;
+
+  Future<void> setNewAppPolicy(String policy) async {
+    await _ready;
+    if (!newAppPolicies.contains(policy)) return;
+    if (policy == newAppBlock && !newAppBlockOffered) return;
+    if (policy == _newAppPolicy) return;
+    _newAppPolicy = policy;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(prefNewAppPolicy, policy);
+    } catch (_) {}
+    await saveNewAppNoticeTexts();
+  }
+
+  Future<void> setNewAppNotify(bool on) async {
+    await _ready;
+    if (on == _newAppNotify) return;
+    _newAppNotify = on;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(prefNewAppNotify, on);
+    } catch (_) {}
+    await saveNewAppNoticeTexts();
+  }
+
+  /// Take the choices the tunnel service gave new apps into the lists of
+  /// left-out and blocked apps. Called when the service says it made one.
+  Future<void> takeNewAppChoices() async {
+    // Before the saved lists are loaded, a merge would save over them.
+    await _ready;
+    if (_disposed) return;
+    if (await _mergeNewAppChoices()) {
+      await _saveAppChoices();
+      await _applyBlockedApps();
+      notifyListeners();
+    }
+  }
+
+  /// Fold the waiting choices into the lists and save them. True when a list
+  /// changed. The service has already rebuilt the tunnel for a left-out app.
+  Future<bool> _mergeNewAppChoices() async {
+    final choices = await AegisBridge.takeNewAppChoices();
+    var bypassChanged = false;
+    var blockedChanged = false;
+    for (final MapEntry(key: package, value: choice) in choices.entries) {
+      if (!newAppPolicies.contains(choice)) continue;
+      final exclude = choice == newAppExclude;
+      final block = choice == newAppBlock;
+      if (exclude != _bypassApps.contains(package)) {
+        exclude ? _bypassApps.add(package) : _bypassApps.remove(package);
+        bypassChanged = true;
+      }
+      if (block != _blockedApps.contains(package)) {
+        block ? _blockedApps.add(package) : _blockedApps.remove(package);
+        blockedChanged = true;
+      }
+    }
+    if (bypassChanged) await _saveListPref('bypass_apps', _bypassApps);
+    if (blockedChanged) await _saveListPref('blocked_apps', _blockedApps);
+    return bypassChanged || blockedChanged;
+  }
+
+  /// Tell the Android side which apps already have a choice, so that a new
+  /// install of one (a blocked app installed again) keeps it.
+  Future<void> _saveAppChoices() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          prefAppChoices,
+          encodeAppChoices({
+            for (final package in _bypassApps) package: newAppExclude,
+            for (final package in _blockedApps) package: newAppBlock,
+          }));
+    } catch (_) {}
   }
 
   /// Packages the user has cut off: every lookup they make is refused.
@@ -1294,6 +1416,7 @@ class VpnProvider extends ChangeNotifier {
     AegisBridge.setBlockedUids(_blockedUids.toList()..sort());
     notifyListeners();
     await _saveListPref('blocked_apps', _blockedApps);
+    await _saveAppChoices();
     await _applyBlockedApps();
   }
 
@@ -1509,6 +1632,7 @@ class VpnProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     AegisBridge.stopListeningForTunnelState(onTunnelState);
+    AegisBridge.stopListeningForNewAppChoices(takeNewAppChoices);
     _simulationTimer?.cancel();
     _pauseTimer?.cancel();
     _autoSyncTimer?.cancel();

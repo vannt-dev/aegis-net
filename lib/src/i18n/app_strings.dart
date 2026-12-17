@@ -283,6 +283,25 @@ class AppStrings {
       'settings_split_desc':
           'Selected apps will bypass Aegis Local VPN and connect directly.',
       'settings_pkg_hint': 'Package name (e.g. com.example.app)',
+      'settings_new_apps_title': 'New apps',
+      'settings_new_apps_desc':
+          'What happens to an app installed while protection is on. Android '
+              'tells AegisNet only about apps with a launcher icon.',
+      'settings_new_apps_filter': 'Filter (as before)',
+      'settings_new_apps_exclude': 'Leave out of the VPN',
+      'settings_new_apps_block': 'Block its lookups',
+      'settings_new_apps_notify': 'Notify me about every new app',
+      'settings_new_apps_notify_desc':
+          'An app left out or blocked always comes with a notification; its '
+              'buttons change the choice.',
+      'new_app_notice_title': 'New app: %s',
+      'new_app_notice_filter': 'Its lookups go through the filter.',
+      'new_app_notice_exclude': 'Left out of the VPN, so it is not filtered.',
+      'new_app_notice_block': 'Its lookups are blocked.',
+      'new_app_notice_action_filter': 'Filter',
+      'new_app_notice_action_exclude': 'Leave out',
+      'new_app_notice_action_block': 'Block',
+      'new_app_notice_channel': 'New apps',
       'settings_intercept_title': 'Stop apps from bypassing the filter',
       'settings_intercept_desc':
           'Catches DNS sent straight to Google, Cloudflare, Quad9 and other public resolvers, and blocks their encrypted DNS so apps fall back to the filtered one. Turn off if an app pings 8.8.8.8 to check the connection or needs its own DNS-over-HTTPS.',
@@ -604,6 +623,25 @@ class AppStrings {
       'settings_split_desc':
           'Ứng dụng được chọn sẽ không đi qua VPN của Aegis mà kết nối thẳng.',
       'settings_pkg_hint': 'Tên package (vd: com.example.app)',
+      'settings_new_apps_title': 'Ứng dụng mới',
+      'settings_new_apps_desc':
+          'Xử lý thế nào với ứng dụng được cài khi đang bật bảo vệ. Android '
+              'chỉ báo cho AegisNet các ứng dụng có biểu tượng trên màn hình chính.',
+      'settings_new_apps_filter': 'Lọc (như trước)',
+      'settings_new_apps_exclude': 'Bỏ ra khỏi VPN',
+      'settings_new_apps_block': 'Chặn truy vấn của nó',
+      'settings_new_apps_notify': 'Báo cho tôi mỗi ứng dụng mới',
+      'settings_new_apps_notify_desc':
+          'Ứng dụng bị bỏ ra hoặc bị chặn luôn có thông báo; các nút trong '
+              'thông báo đổi lựa chọn.',
+      'new_app_notice_title': 'Ứng dụng mới: %s',
+      'new_app_notice_filter': 'Truy vấn của nó đi qua bộ lọc.',
+      'new_app_notice_exclude': 'Đã bỏ ra khỏi VPN nên không được lọc.',
+      'new_app_notice_block': 'Truy vấn của nó bị chặn.',
+      'new_app_notice_action_filter': 'Lọc',
+      'new_app_notice_action_exclude': 'Bỏ ra',
+      'new_app_notice_action_block': 'Chặn',
+      'new_app_notice_channel': 'Ứng dụng mới',
       'settings_intercept_title': 'Chặn ứng dụng lách bộ lọc',
       'settings_intercept_desc':
           'Bắt truy vấn gửi thẳng tới Google, Cloudflare, Quad9 và các resolver công khai khác, chặn DNS mã hóa của chúng để ứng dụng quay về DNS đã lọc. Tắt đi nếu có ứng dụng ping 8.8.8.8 để kiểm tra mạng hoặc cần DNS-over-HTTPS riêng.',
@@ -911,6 +949,23 @@ class AppStrings {
       'settings_split_title': '앱별 분할 터널링 (VPN 우회)',
       'settings_split_desc': '선택한 앱은 Aegis VPN을 우회해 직접 연결됩니다.',
       'settings_pkg_hint': '패키지 이름 (예: com.example.app)',
+      'settings_new_apps_title': '새 앱',
+      'settings_new_apps_desc': '보호가 켜져 있을 때 설치된 앱을 어떻게 할지 정합니다. Android는 '
+          '런처 아이콘이 있는 앱만 AegisNet에 알려 줍니다.',
+      'settings_new_apps_filter': '필터링 (이전과 같이)',
+      'settings_new_apps_exclude': 'VPN에서 제외',
+      'settings_new_apps_block': 'DNS 조회 차단',
+      'settings_new_apps_notify': '새 앱마다 알림 받기',
+      'settings_new_apps_notify_desc': '제외하거나 차단한 앱은 항상 알림이 오며, 알림의 버튼으로 선택을 '
+          '바꿀 수 있습니다.',
+      'new_app_notice_title': '새 앱: %s',
+      'new_app_notice_filter': '조회가 필터를 거칩니다.',
+      'new_app_notice_exclude': 'VPN에서 제외되어 필터링되지 않습니다.',
+      'new_app_notice_block': '조회가 차단됩니다.',
+      'new_app_notice_action_filter': '필터링',
+      'new_app_notice_action_exclude': '제외',
+      'new_app_notice_action_block': '차단',
+      'new_app_notice_channel': '새 앱',
       'settings_intercept_title': '앱의 필터 우회 차단',
       'settings_intercept_desc':
           'Google, Cloudflare, Quad9 등 공개 리졸버로 직접 보내는 DNS를 가로채고 암호화 DNS를 차단해 앱이 필터링된 DNS를 쓰게 합니다. 앱이 8.8.8.8 핑으로 연결을 확인하거나 자체 DNS-over-HTTPS가 필요하면 끄세요.',
@@ -1209,6 +1264,23 @@ class AppStrings {
       'settings_split_title': 'アプリ別スプリットトンネル（VPN除外）',
       'settings_split_desc': '選択したアプリはAegisのVPNを経由せず直接接続します。',
       'settings_pkg_hint': 'パッケージ名（例: com.example.app）',
+      'settings_new_apps_title': '新しいアプリ',
+      'settings_new_apps_desc': '保護がオンのときにインストールされたアプリの扱いです。Android が '
+          'AegisNet に知らせるのはランチャーアイコンのあるアプリだけです。',
+      'settings_new_apps_filter': 'フィルター（従来どおり）',
+      'settings_new_apps_exclude': 'VPN から除外',
+      'settings_new_apps_block': '名前解決をブロック',
+      'settings_new_apps_notify': '新しいアプリごとに通知',
+      'settings_new_apps_notify_desc': '除外またはブロックしたアプリは必ず通知され、通知のボタンで選択を'
+          '変えられます。',
+      'new_app_notice_title': '新しいアプリ: %s',
+      'new_app_notice_filter': '名前解決はフィルターを通ります。',
+      'new_app_notice_exclude': 'VPN から除外され、フィルターされません。',
+      'new_app_notice_block': '名前解決はブロックされます。',
+      'new_app_notice_action_filter': 'フィルター',
+      'new_app_notice_action_exclude': '除外',
+      'new_app_notice_action_block': 'ブロック',
+      'new_app_notice_channel': '新しいアプリ',
       'settings_intercept_title': 'アプリによるフィルター回避を防ぐ',
       'settings_intercept_desc':
           'Google、Cloudflare、Quad9 などの公開リゾルバーへ直接送られる DNS を捕捉し、暗号化 DNS をブロックしてアプリをフィルター済み DNS に戻します。アプリが 8.8.8.8 への ping で接続を確認する場合や独自の DNS-over-HTTPS が必要な場合はオフにしてください。',
