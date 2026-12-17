@@ -21,6 +21,12 @@ verified native pipeline on Android.
   apps with a launcher icon, and only while protection is on. Backups carry
   the setting.
 
+### Fixed
+
+- **Split tunneling.** An app added to or removed from the list while
+  protection was on kept its old routing until protection was turned off
+  and on again. The change now applies at once, without dropping protection.
+
 ## [1.14.0] — 2026-12-13
 
 YouTube Restricted Mode and SafeSearch on Bing.
