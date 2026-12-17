@@ -92,6 +92,16 @@ void main() {
       expect(vpn.newAppPolicy, newAppFilter);
     });
 
+    test('blocking is offered while the Android version is unknown', () async {
+      final vpn = await ready(sdk: 0);
+      expect(vpn.newAppBlockOffered, isTrue);
+      await vpn.setNewAppPolicy(newAppBlock);
+      expect(vpn.newAppPolicy, newAppBlock);
+      // Found out later to be Android 9: the choice stays visible.
+      vpn.debugSetAndroidSdk(28);
+      expect(vpn.newAppBlockOffered, isTrue);
+    });
+
     test('blocking needs Android 10, like blocking one app', () async {
       final vpn = await ready(sdk: 28);
       await vpn.setNewAppPolicy(newAppBlock);

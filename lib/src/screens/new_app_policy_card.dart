@@ -53,7 +53,7 @@ class NewAppPolicyCard extends StatelessWidget {
             children: [
               for (final policy in newAppPolicies)
                 // Blocking names the app behind a lookup: Android 10+.
-                if (policy != newAppBlock || vpn.perAppSupported)
+                if (policy != newAppBlock || vpn.newAppBlockOffered)
                   ChoiceChip(
                     key: Key('new_app_policy_$policy'),
                     label: Text(AppStrings.get('settings_new_apps_$policy')),

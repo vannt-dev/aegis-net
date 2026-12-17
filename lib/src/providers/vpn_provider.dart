@@ -1275,11 +1275,16 @@ class VpnProvider extends ChangeNotifier {
   /// Whether every new app is announced, not only those left out or blocked.
   bool get newAppNotify => _newAppNotify;
 
-  /// Blocking new apps needs Android 10, like blocking one app.
+  /// Blocking new apps needs Android 10, like blocking one app. The version
+  /// is known only once the tunnel has run; until then blocking is offered,
+  /// and the Android side filters instead on an older version.
+  bool get newAppBlockOffered =>
+      _androidSdkInt == 0 || perAppSupported || _newAppPolicy == newAppBlock;
+
   Future<void> setNewAppPolicy(String policy) async {
     await _ready;
     if (!newAppPolicies.contains(policy)) return;
-    if (policy == newAppBlock && !perAppSupported) return;
+    if (policy == newAppBlock && !newAppBlockOffered) return;
     if (policy == _newAppPolicy) return;
     _newAppPolicy = policy;
     notifyListeners();
@@ -1305,6 +1310,8 @@ class VpnProvider extends ChangeNotifier {
   /// Take the choices the tunnel service gave new apps into the lists of
   /// left-out and blocked apps. Called when the service says it made one.
   Future<void> takeNewAppChoices() async {
+    // Before the saved lists are loaded, a merge would save over them.
+    await _ready;
     if (_disposed) return;
     if (await _mergeNewAppChoices()) {
       await _saveAppChoices();
