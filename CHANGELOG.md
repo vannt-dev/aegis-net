@@ -26,6 +26,9 @@ verified native pipeline on Android.
 - **Split tunneling.** An app added to or removed from the list while
   protection was on kept its old routing until protection was turned off
   and on again. The change now applies at once, without dropping protection.
+- **Stop apps from bypassing the filter.** Flipping the switch while
+  protection was on could, now and then, turn protection off instead of
+  rebuilding the tunnel. The running tunnel now rebuilds itself in place.
 
 ## [1.14.0] — 2026-12-13
 
