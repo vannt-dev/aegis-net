@@ -6,6 +6,21 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Added
+
+- **New apps (Android).** A new card in Settings chooses what happens to an
+  app installed while protection is on: filter it like every other app (the
+  default, as before), leave it out of the VPN, for apps that refuse to run
+  behind one, or block its DNS lookups like **Block an app** (Android 10 and
+  later). An app left out or blocked always comes with a notification whose
+  buttons change the choice; **Notify me about every new app** also announces
+  the apps that are filtered. With the app lock on, the buttons can only
+  tighten protection, and choosing a looser default asks for the PIN.
+  Updates and apps that already have a choice, such as a blocked app
+  installed again, are left as they are. Android tells AegisNet only about
+  apps with a launcher icon, and only while protection is on. Backups carry
+  the setting.
+
 ## [1.14.0] — 2026-12-13
 
 YouTube Restricted Mode and SafeSearch on Bing.

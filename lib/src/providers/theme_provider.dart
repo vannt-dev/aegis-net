@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../i18n/app_strings.dart';
+import 'new_app_policy.dart';
 
 enum NeonTheme {
   cyan,
@@ -70,6 +71,9 @@ class ThemeProvider extends ChangeNotifier {
         _currentTheme = NeonTheme.values[index];
       }
       notifyListeners();
+      // The new-app notification is posted with the app closed, in the
+      // language saved here.
+      await saveNewAppNoticeTexts();
     } catch (_) {}
   }
 
@@ -90,5 +94,6 @@ class ThemeProvider extends ChangeNotifier {
       await prefs.setString('app_language', langCode);
     } catch (_) {}
     notifyListeners();
+    await saveNewAppNoticeTexts();
   }
 }

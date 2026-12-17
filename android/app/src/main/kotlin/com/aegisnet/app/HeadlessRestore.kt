@@ -76,6 +76,7 @@ object HeadlessRestore {
                     val packages = call.argument<List<String>>("packages") ?: emptyList()
                     result.success(resolvePackageUids(app, packages))
                 }
+                "takeNewAppChoices" -> result.success(NewAppStore.take(app))
                 else -> result.notImplemented()
             }
         }
