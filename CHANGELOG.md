@@ -15,6 +15,10 @@ verified native pipeline on Android.
   and installed again while protection was off could look addresses up
   freely once protection was turned back on, until AegisNet itself was
   restarted. It is now blocked again from the moment protection comes on.
+- **"AegisNet isn't responding" when opening the app.** Touching the screen
+  in the first seconds after opening AegisNet could freeze it until Android
+  offered to close it, while the saved filter lists were read back. They are
+  now read in the background, and a sync can no longer run into a reload.
 
 ## [1.15.0] — 2026-12-17
 

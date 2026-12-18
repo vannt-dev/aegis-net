@@ -206,6 +206,18 @@ class RuleDownloaderService {
   /// Lists older than this are downloaded again at start.
   static const Duration syncEvery = Duration(hours: 24);
 
+  /// The work that clears and fills the engine's lists, one piece at a time:
+  /// a sync waits on the network between clearing and loading, and a list is
+  /// read off the main isolate, so two of them would otherwise interleave and
+  /// leave the rules of a copy already replaced.
+  static Future<void> _listWork = Future<void>.value();
+
+  static Future<T> _oneAtATime<T>(Future<T> Function() work) {
+    final run = _listWork.then((_) => work());
+    _listWork = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
   /// Downloads a list's text, or null when it could not be fetched.
   @visibleForTesting
   static Future<String?> Function(String url) fetcher = fetchFilterContent;
@@ -281,7 +293,9 @@ class RuleDownloaderService {
   /// network. Returns how many rules were loaded; 0 when nothing was saved,
   /// in which case the engine is left as it is (a tunnel that outlived the
   /// screen may still hold the rules of an earlier sync).
-  static Future<int> loadCachedFilters() async {
+  static Future<int> loadCachedFilters() => _oneAtATime(_loadCachedFiltersNow);
+
+  static Future<int> _loadCachedFiltersNow() async {
     await loadSources();
     if (_cacheDir == null) return 0;
 
@@ -295,13 +309,13 @@ class RuleDownloaderService {
 
     AegisBridge.clearDownloadedRules();
     var total = 0;
-    saved.forEach((source, content) {
-      total += AegisBridge.loadRulesText(
+    for (final MapEntry(key: source, value: content) in saved.entries) {
+      total += await AegisBridge.loadRulesTextInBackground(
         content,
         categoryId: source.categoryId,
         listId: source.id,
       );
-    });
+    }
     return total;
   }
 
@@ -415,10 +429,12 @@ class RuleDownloaderService {
     if (!await addCustomSource(source)) {
       return ImportOutcome(status: ImportStatus.failed, parsed: parsed);
     }
-    final loaded = AegisBridge.loadRulesText(
-      content,
-      categoryId: source.categoryId,
-      listId: source.id,
+    final loaded = await _oneAtATime(
+      () => AegisBridge.loadRulesTextInBackground(
+        content,
+        categoryId: source.categoryId,
+        listId: source.id,
+      ),
     );
     return ImportOutcome(
       status: ImportStatus.added,
@@ -435,8 +451,10 @@ class RuleDownloaderService {
     await _pruneCache();
     // Cleared first: with no saved list left, reloading leaves the engine
     // as it is, and the removed rules would stay until the next start.
-    AegisBridge.clearDownloadedRules();
-    await loadCachedFilters();
+    await _oneAtATime(() {
+      AegisBridge.clearDownloadedRules();
+      return _loadCachedFiltersNow();
+    });
   }
 
   /// The file name without its folder or a text extension, as a list name.
@@ -529,7 +547,9 @@ class RuleDownloaderService {
   }
 
   /// Download all enabled filter lists (default + custom) and update Rust Engine
-  static Future<int> syncAllFilters() async {
+  static Future<int> syncAllFilters() => _oneAtATime(_syncAllFiltersNow);
+
+  static Future<int> _syncAllFiltersNow() async {
     await loadSources();
 
     // Loading a list only inserts, so a source the user switched off would
@@ -562,7 +582,7 @@ class RuleDownloaderService {
           // left the Trackers, Malware and Adult switches with nothing but
           // seed rules behind them; `categoryId` was only ever reaching the
           // per-category files written for the iOS extension below.
-          final count = AegisBridge.loadRulesText(
+          final count = await AegisBridge.loadRulesTextInBackground(
             content,
             categoryId: source.categoryId,
             listId: source.id,

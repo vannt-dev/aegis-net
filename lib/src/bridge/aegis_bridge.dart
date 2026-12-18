@@ -397,6 +397,22 @@ class AegisBridge {
   /// list's id, so the log can say which list blocked a domain.
   static final _hostsLine = RegExp(r'^(?:0\.0\.0\.0|127\.0\.0\.1)\s+(\S+)$');
 
+  /// [loadRulesText] without holding up the screen: the native engine reads
+  /// the list on a background isolate.
+  static Future<int> loadRulesTextInBackground(String content,
+      {int categoryId = 0, String? listId}) async {
+    if (_useNativeFfi) {
+      try {
+        final count = await AegisNativeBindings.loadRulesInBackground(
+            content, categoryId, listId);
+        if (count != null) return count;
+      } catch (e) {
+        debugPrint('[AegisBridge] background list load failed: $e');
+      }
+    }
+    return loadRulesText(content, categoryId: categoryId, listId: listId);
+  }
+
   static int loadRulesText(String content,
       {int categoryId = 0, String? listId}) {
     if (_useNativeFfi) {

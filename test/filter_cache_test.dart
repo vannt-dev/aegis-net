@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:aegis_net/src/bridge/aegis_bridge.dart';
@@ -135,5 +136,28 @@ void main() {
     await RuleDownloaderService.removeCustomSource('custom_mine');
     await RuleDownloaderService.syncAllFilters();
     expect(saved(), isFalse);
+  });
+
+  test('a sync and a reload of the saved lists do not run into each other',
+      () async {
+    await RuleDownloaderService.syncAllFilters();
+    served[urlOf('urlhaus')] = 'malware-new.example\n';
+
+    // The sync waits on the network after clearing the engine; the saved
+    // lists are reloaded meanwhile, as removing an imported list does.
+    final network = Completer<void>();
+    RuleDownloaderService.fetcher = (url) async {
+      await network.future;
+      return served[url];
+    };
+    final sync = RuleDownloaderService.syncAllFilters();
+    final reload = RuleDownloaderService.loadCachedFilters();
+    await Future<void>.delayed(Duration.zero);
+    network.complete();
+    await Future.wait([sync, reload]);
+
+    expect(AegisBridge.isDomainBlocked('malware-new.example'), isTrue);
+    // The copy saved before this sync is gone, from disk and engine alike.
+    expect(AegisBridge.isDomainBlocked('malware-only.example'), isFalse);
   });
 }
