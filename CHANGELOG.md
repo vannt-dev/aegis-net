@@ -6,6 +6,12 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Battery use while protection is on (Android).** The tunnel kept one
+  processor core busy for as long as it ran, even with no lookups to answer.
+  It now waits for the next lookup instead.
+
 ## [1.15.0] — 2026-12-17
 
 A choice for newly installed apps, and settings that apply to a running tunnel
