@@ -34,6 +34,10 @@ without dropping protection.
 - **Stop apps from bypassing the filter.** Flipping the switch while
   protection was on could, now and then, turn protection off instead of
   rebuilding the tunnel. The running tunnel now rebuilds itself in place.
+- **Apps installed again.** A blocked app that was removed and installed
+  again while protection was on could look addresses up freely until
+  AegisNet itself was restarted. Blocked and left-out apps now keep their
+  setting from the moment they are installed again.
 
 ## [1.14.0] — 2026-12-13
 

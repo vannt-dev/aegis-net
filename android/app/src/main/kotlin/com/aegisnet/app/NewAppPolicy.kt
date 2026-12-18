@@ -83,6 +83,16 @@ object NewAppPolicy {
         return Plan(policy, record = policy != FILTER, notify = true)
     }
 
+    /// The choice to apply again when [pkg] is installed while it already has
+    /// one ([existing]), such as a blocked app removed and installed again;
+    /// null when there is nothing to do. A new install runs under a new UID,
+    /// and both blocking and the VPN's exclusions go by UID, so the choice
+    /// would otherwise keep pointing at the old one. An update keeps its UID.
+    fun reapplyFor(pkg: String, ownPackage: String, replacing: Boolean, existing: String?): String? {
+        if (replacing || pkg == ownPackage) return null
+        return existing?.takeIf { it == BLOCK || it == EXCLUDE }
+    }
+
     /// The buttons for an app whose choice is [current]: the other choices,
     /// and with the app lock on only those that do not weaken protection,
     /// since a notification cannot ask for the PIN.

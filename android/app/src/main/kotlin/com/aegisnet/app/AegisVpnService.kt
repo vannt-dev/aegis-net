@@ -500,11 +500,17 @@ class AegisVpnService : VpnService(), Runnable {
     /// An app was installed (or updated, which changes nothing).
     private fun onPackageInstalled(pkg: String, replacing: Boolean) {
         val prefs = flutterPrefs()
+        val existing = currentChoice(pkg)
+        when (NewAppPolicy.reapplyFor(pkg, packageName, replacing, existing)) {
+            // The VPN left out the old UID; a paused tunnel is rebuilt anyway.
+            NewAppPolicy.EXCLUDE -> if (!builtPaused) rebuildTunnel()
+            NewAppPolicy.BLOCK -> handBlockingToDart()
+        }
         val plan = NewAppPolicy.planFor(
             pkg,
             packageName,
             replacing,
-            currentChoice(pkg),
+            existing,
             NewAppPolicy.parse(prefs.getString(NewAppPolicy.PREF_POLICY, null), perAppSupported()),
             prefs.getBoolean(NewAppPolicy.PREF_NOTIFY, false),
         ) ?: return
@@ -538,14 +544,27 @@ class AegisVpnService : VpnService(), Runnable {
             if (!builtPaused) rebuildTunnel()
         }
         if (HeadlessRestore.uiEngineAlive) {
-            try {
-                choicesListener?.invoke()
-            } catch (e: Exception) {
-                Log.w(TAG, "Choices listener failed", e)
-            }
-        } else if (isRunning && (before == NewAppPolicy.BLOCK || choice == NewAppPolicy.BLOCK)) {
-            // Only Dart hands blocked apps to the engine; with the app closed
-            // the restore runs it, and it takes the choice on the way.
+            notifyChoicesListener()
+        } else if (before == NewAppPolicy.BLOCK || choice == NewAppPolicy.BLOCK) {
+            handBlockingToDart()
+        }
+    }
+
+    private fun notifyChoicesListener() {
+        try {
+            choicesListener?.invoke()
+        } catch (e: Exception) {
+            Log.w(TAG, "Choices listener failed", e)
+        }
+    }
+
+    /// Only Dart hands blocked apps to the engine, looking their UIDs up
+    /// again as it does: the app's screen when it is up, otherwise the
+    /// restore, which takes any waiting choice on the way.
+    private fun handBlockingToDart() {
+        if (HeadlessRestore.uiEngineAlive) {
+            notifyChoicesListener()
+        } else if (isRunning) {
             HeadlessRestore.startIfNoUi(this)
         }
     }

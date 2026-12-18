@@ -140,4 +140,19 @@ class NewAppPolicyTest {
         assertEquals(NewAppPolicy.ENGLISH.getValue("block"), texts.state(BLOCK))
         assertEquals(NewAppPolicy.ENGLISH.getValue("action_exclude"), texts.action(EXCLUDE))
     }
+
+    @Test
+    fun anAppInstalledAgainHasItsChoiceAppliedToItsNewUid() {
+        // A new install gets a new UID, which blocking and the VPN's
+        // exclusions are keyed on.
+        assertEquals(BLOCK, NewAppPolicy.reapplyFor("com.game", own, false, BLOCK))
+        assertEquals(EXCLUDE, NewAppPolicy.reapplyFor("com.game", own, false, EXCLUDE))
+    }
+
+    @Test
+    fun updatesNewAppsAndThisAppNeedNothingReapplied() {
+        assertNull(NewAppPolicy.reapplyFor("com.game", own, true, BLOCK))
+        assertNull(NewAppPolicy.reapplyFor("com.game", own, false, null))
+        assertNull(NewAppPolicy.reapplyFor(own, own, false, BLOCK))
+    }
 }
