@@ -11,6 +11,10 @@ verified native pipeline on Android.
 - **Battery use while protection is on (Android).** The tunnel kept one
   processor core busy for as long as it ran, even with no lookups to answer.
   It now waits for the next lookup instead.
+- **Apps installed again while protection was off.** A blocked app removed
+  and installed again while protection was off could look addresses up
+  freely once protection was turned back on, until AegisNet itself was
+  restarted. It is now blocked again from the moment protection comes on.
 
 ## [1.15.0] — 2026-12-17
 

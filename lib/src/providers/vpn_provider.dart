@@ -433,7 +433,8 @@ class VpnProvider extends ChangeNotifier {
       return;
     }
 
-    if (!_isVpnActive) {
+    final cameUp = !_isVpnActive;
+    if (cameUp) {
       _isVpnActive = true;
       _lastError = null;
       if (enableSimulation) _startSimulation();
@@ -456,6 +457,8 @@ class VpnProvider extends ChangeNotifier {
       _pauseHeldByTunnel = false;
     }
     notifyListeners();
+    // Started from the tile or by Always-on while this screen was alive.
+    if (cameUp) await _applyBlockedApps();
   }
 
   List<DayStat> _dailyHistory = const [];
@@ -755,6 +758,7 @@ class VpnProvider extends ChangeNotifier {
           interceptHardcodedDns: _interceptHardcodedDns)) {
         _isVpnActive = true;
         _lastError = null;
+        await _applyBlockedApps();
         // A tunnel that came up is not the same as a tunnel that sees traffic;
         // strict Private DNS routes around it entirely.
         await _refreshPrivateDnsState();
@@ -1383,7 +1387,8 @@ class VpnProvider extends ChangeNotifier {
 
   /// The UIDs those packages run under now, which is what the engine is
   /// given. A UID lasts only while its app stays installed, so the choice is
-  /// kept by package name and looked up again at every start.
+  /// kept by package name and looked up again at every start, of the app and
+  /// of the tunnel: with protection off nothing hears an app installed again.
   Set<int> _blockedUids = {};
 
   List<String> get blockedApps => List.unmodifiable(_blockedApps);

@@ -212,6 +212,47 @@ void main() {
       expect(pushedUids.last, [10501]);
     });
 
+    test(
+        'a blocked app installed again while protection was off is '
+        'blocked when the screen turns protection on', () async {
+      SharedPreferences.setMockInitialValues({
+        'blocked_apps': ['com.example.game'],
+      });
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == 'getVpnDiagnostics') {
+          return <String, dynamic>{'sdkInt': 34};
+        }
+        if (call.method == 'startVpn') return true;
+        return null;
+      });
+      final vpn = await ready();
+      expect(vpn.isUidBlocked(10500), isTrue);
+
+      // Off, nothing watches installs: the new UID is not heard of.
+      installed['com.example.game'] = 10501;
+      await vpn.toggleVpn();
+
+      expect(vpn.isVpnActive, isTrue);
+      expect(vpn.isUidBlocked(10501), isTrue);
+      expect(pushedUids.last, [10501]);
+    });
+
+    test(
+        'a blocked app installed again while protection was off is '
+        'blocked when the tile turns protection on', () async {
+      SharedPreferences.setMockInitialValues({
+        'blocked_apps': ['com.example.game'],
+      });
+      final vpn = await ready();
+      installed['com.example.game'] = 10501;
+
+      await vpn.onTunnelState({'tunnelUp': true});
+
+      expect(vpn.isUidBlocked(10501), isTrue);
+      expect(pushedUids.last, [10501]);
+    });
+
     test('an unknown choice changes nothing', () async {
       final vpn = await ready();
       waiting = {'com.example.game': 'firewall'};
