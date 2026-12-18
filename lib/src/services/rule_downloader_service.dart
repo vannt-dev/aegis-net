@@ -528,22 +528,29 @@ class RuleDownloaderService {
     }
   }
 
+  /// Longest a list download may take. Imports and reloads wait for a sync
+  /// (see [_oneAtATime]), so a host that stops sending must not hold them.
+  static const Duration downloadLimit = Duration(minutes: 2);
+
   /// Download filter list content from HTTP URL
   static Future<String?> fetchFilterContent(String url) async {
+    HttpClient? client;
     try {
-      final client = HttpClient(context: downloadSecurityContext());
-      client.connectionTimeout = const Duration(seconds: 10);
-      final request = await client.getUrl(Uri.parse(url));
-      final response = await request.close();
-
-      if (response.statusCode == 200) {
-        final content = await response.transform(utf8.decoder).join();
-        return content;
-      }
+      final http = client = HttpClient(context: downloadSecurityContext());
+      http.connectionTimeout = const Duration(seconds: 10);
+      return await () async {
+        final request = await http.getUrl(Uri.parse(url));
+        final response = await request.close();
+        if (response.statusCode != 200) return null;
+        return response.transform(utf8.decoder).join();
+      }()
+          .timeout(downloadLimit);
     } catch (e) {
       debugPrint('[AegisRules] filter download failed for $url: $e');
+      return null;
+    } finally {
+      client?.close(force: true);
     }
-    return null;
   }
 
   /// Download all enabled filter lists (default + custom) and update Rust Engine
