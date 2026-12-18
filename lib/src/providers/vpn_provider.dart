@@ -849,7 +849,10 @@ class VpnProvider extends ChangeNotifier {
     }
     final started = await AegisBridge.startVpn(
         bypassApps: _bypassApps, interceptHardcodedDns: _interceptHardcodedDns);
-    if (!started) {
+    if (started) {
+      // Stopped for the pause, so nothing heard apps installed meanwhile.
+      await _applyBlockedApps();
+    } else {
       _isVpnActive = false;
       _stopSimulation();
     }
@@ -1257,7 +1260,9 @@ class VpnProvider extends ChangeNotifier {
     // No tunnel up to rebuild: start one with the current settings.
     final started = await AegisBridge.startVpn(
         bypassApps: _bypassApps, interceptHardcodedDns: _interceptHardcodedDns);
-    if (!started) {
+    if (started) {
+      await _applyBlockedApps();
+    } else {
       _isVpnActive = false;
       _stopSimulation();
       _lastError = AegisBridge.lastVpnError ?? 'tunnel_refused';
