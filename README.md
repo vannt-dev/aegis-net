@@ -55,6 +55,7 @@ flowchart LR
 - **⏱️ DNS Latency Benchmark**: Interactive built-in benchmark tool to test and automatically select the fastest upstream DNS provider.
 - **📱 System-Wide Protection**: Intercepts OS-level DNS traffic via local split-tunnel VPN (`VpnService` on Android; the iOS `NEPacketTunnelProvider` is not finished) without routing web traffic to remote servers.
 - **📊 Real-time Dashboard & Analytics**: Interactive traffic graphs, query counters, ad-block stats, bandwidth savings, and detailed category analytics, plus a 30-day history of queries, blocks and the most-blocked domains that survives restarts (Android).
+- **📲 New apps (optional, Android)**: Choose what happens to an app installed while protection is on: filter it as before (the default), leave it out of the VPN, or block its lookups (Android 10+). Leaving out and blocking always come with a notification whose buttons change the choice. Only apps with a launcher icon are seen.
 - **🚫 Block an app (Android 10+)**: Refuse every DNS lookup a chosen app makes, from the Top apps list in Analytics. It stops name lookups, not connections to fixed IP addresses.
 - **📱 Per-app statistics (Android 10+)**: See which apps make the most DNS queries and how many were blocked, and filter the live query log by app.
 - **🛡️ Bypass protection**: DNS sent straight to public resolvers is filtered too, and their encrypted DNS is refused so apps fall back to the filter.

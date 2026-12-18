@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.database.ContentObserver
 import android.graphics.drawable.Icon
 import android.net.ConnectivityManager
@@ -48,6 +50,12 @@ class AegisVpnService : VpnService(), Runnable {
         /// The networks protection applies on changed in the app, or the app
         /// came to the front and may now read the Wi-Fi name; see [NetworkRule].
         const val ACTION_NETWORK_RULE = "com.aegisnet.app.NETWORK_RULE"
+
+        /// A button on a new-app notification: give [EXTRA_PACKAGE] the
+        /// choice in [EXTRA_CHOICE]; see [NewAppPolicy].
+        const val ACTION_NEW_APP_CHOICE = "com.aegisnet.app.NEW_APP_CHOICE"
+        const val EXTRA_PACKAGE = "package"
+        const val EXTRA_CHOICE = "choice"
         const val EXTRA_PAUSED_UNTIL = "pausedUntil"
 
         /// A pause given as a length, for a button whose intent is built long
@@ -63,6 +71,10 @@ class AegisVpnService : VpnService(), Runnable {
 
         private const val CHANNEL_ID = "aegis_vpn_status"
         private const val NOTIFICATION_ID = 0xA3
+
+        /// One notification per new app, told apart by its package as the tag.
+        private const val NEW_APP_CHANNEL_ID = "aegis_new_apps"
+        private const val NEW_APP_NOTIFICATION_ID = 0xA4
 
         private const val PREFS_NAME = "aegis_vpn_service"
         private const val KEY_BYPASS_APPS = "bypass_apps"
@@ -149,6 +161,12 @@ class AegisVpnService : VpnService(), Runnable {
         /// or the widget instead of showing what it last did itself.
         @Volatile
         var stateListener: (() -> Unit)? = null
+
+        /// Set by MainActivity while its screen is alive. Called on the main
+        /// thread when a new app was given a choice here, for Dart to take it
+        /// into its lists of left-out and blocked apps.
+        @Volatile
+        var choicesListener: (() -> Unit)? = null
 
         /// Tell everything that shows the tunnel's state that it changed.
         fun publishState(context: Context) {
@@ -290,6 +308,18 @@ class AegisVpnService : VpnService(), Runnable {
         }
     }
 
+    /// Installs while the service runs. Android 8+ no longer delivers this
+    /// broadcast to a receiver in the manifest, and from Android 11 it only
+    /// arrives for apps this one may see: those with a launcher icon.
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != Intent.ACTION_PACKAGE_ADDED) return
+            val pkg = intent.data?.schemeSpecificPart ?: return
+            onPackageInstalled(pkg, intent.getBooleanExtra(Intent.EXTRA_REPLACING, false))
+        }
+    }
+    private var packageReceiverOn = false
+
     override fun onCreate() {
         super.onCreate()
         try {
@@ -298,6 +328,19 @@ class AegisVpnService : VpnService(), Runnable {
             )
         } catch (e: Exception) {
             Log.w(TAG, "Cannot watch the Private DNS mode", e)
+        }
+        try {
+            val filter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
+                addDataScheme("package")
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(packageReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(packageReceiver, filter)
+            }
+            packageReceiverOn = true
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot watch for new apps", e)
         }
     }
 
@@ -352,7 +395,11 @@ class AegisVpnService : VpnService(), Runnable {
                 // The Quick Settings tile sends neither setting; keep the ones
                 // the app saved instead of wiping the split-tunnel list.
                 val bypassApps = if (intent.hasExtra("bypassApps")) {
-                    intent.getStringArrayListExtra("bypassApps") ?: arrayListOf()
+                    // Dart may not have taken a new app's choice yet.
+                    NewAppPolicy.withChoices(
+                        intent.getStringArrayListExtra("bypassApps") ?: arrayListOf(),
+                        NewAppStore.waiting(this),
+                    )
                 } else {
                     loadBypassApps()
                 }
@@ -406,7 +453,10 @@ class AegisVpnService : VpnService(), Runnable {
                 // sends them here.
                 var changed = builtPaused
                 if (intent.hasExtra("bypassApps")) {
-                    val apps = intent.getStringArrayListExtra("bypassApps") ?: arrayListOf()
+                    val apps = NewAppPolicy.withChoices(
+                        intent.getStringArrayListExtra("bypassApps") ?: arrayListOf(),
+                        NewAppStore.waiting(this),
+                    )
                     if (apps.toSet() != loadBypassApps().toSet()) changed = true
                     saveBypassApps(apps)
                 }
@@ -422,9 +472,162 @@ class AegisVpnService : VpnService(), Runnable {
                 // this; it must not leave a service with no tunnel behind.
                 if (!isRunning) stopSelf()
             }
+            ACTION_NEW_APP_CHOICE -> {
+                val pkg = intent.getStringExtra(EXTRA_PACKAGE)
+                val choice = intent.getStringExtra(EXTRA_CHOICE)
+                if (pkg != null && choice != null) chooseFromNotice(pkg, choice)
+                // Only meant for a running tunnel; never leave a bare service.
+                if (isRunning) enterForeground() else stopSelf()
+            }
             else -> Log.w(TAG, "Ignoring unknown action ${intent.action}")
         }
         return START_STICKY
+    }
+
+    private fun perAppSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+    private fun flutterPrefs() =
+        getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+
+    /// The choice [pkg] has now, or null when it is filtered like any app.
+    private fun currentChoice(pkg: String): String? = NewAppPolicy.choiceOf(
+        pkg,
+        NewAppPolicy.parseChoices(flutterPrefs().getString(NewAppPolicy.PREF_CHOICES, null)),
+        loadBypassApps().toSet(),
+        NewAppStore.waiting(this),
+    )
+
+    /// An app was installed (or updated, which changes nothing).
+    private fun onPackageInstalled(pkg: String, replacing: Boolean) {
+        val prefs = flutterPrefs()
+        val existing = currentChoice(pkg)
+        when (NewAppPolicy.reapplyFor(pkg, packageName, replacing, existing)) {
+            // The VPN left out the old UID; a paused tunnel is rebuilt anyway.
+            NewAppPolicy.EXCLUDE -> if (!builtPaused) rebuildTunnel()
+            NewAppPolicy.BLOCK -> handBlockingToDart()
+        }
+        val plan = NewAppPolicy.planFor(
+            pkg,
+            packageName,
+            replacing,
+            existing,
+            NewAppPolicy.parse(prefs.getString(NewAppPolicy.PREF_POLICY, null), perAppSupported()),
+            prefs.getBoolean(NewAppPolicy.PREF_NOTIFY, false),
+        ) ?: return
+        Log.i(TAG, "New app $pkg: ${plan.choice}")
+        if (plan.record) applyChoice(pkg, NewAppPolicy.FILTER, plan.choice)
+        if (plan.notify) postNewAppNotice(pkg, plan.choice)
+    }
+
+    /// A button on the notification. With the app lock on it may not weaken
+    /// protection; the notification is then posted again as it was.
+    private fun chooseFromNotice(pkg: String, choice: String) {
+        val current = currentChoice(pkg) ?: NewAppPolicy.FILTER
+        if (NewAppPolicy.accepts(current, choice, AppLock.isOn(this), perAppSupported())) {
+            applyChoice(pkg, current, choice)
+            postNewAppNotice(pkg, choice)
+        } else {
+            Log.i(TAG, "Not changing $pkg from $current to $choice")
+            postNewAppNotice(pkg, current)
+        }
+    }
+
+    /// Give [pkg] the [choice]: kept for Dart, applied to the tunnel's
+    /// exclusions at once, and to blocking as soon as Dart has taken it.
+    private fun applyChoice(pkg: String, before: String, choice: String) {
+        NewAppStore.put(this, pkg, choice)
+        val bypass = loadBypassApps()
+        val next = NewAppPolicy.withChoices(bypass, mapOf(pkg to choice))
+        if (next.toSet() != bypass.toSet()) {
+            saveBypassApps(next)
+            // A paused tunnel is rebuilt with the saved list when it resumes.
+            if (!builtPaused) rebuildTunnel()
+        }
+        if (HeadlessRestore.uiEngineAlive) {
+            notifyChoicesListener()
+        } else if (before == NewAppPolicy.BLOCK || choice == NewAppPolicy.BLOCK) {
+            handBlockingToDart()
+        }
+    }
+
+    private fun notifyChoicesListener() {
+        try {
+            choicesListener?.invoke()
+        } catch (e: Exception) {
+            Log.w(TAG, "Choices listener failed", e)
+        }
+    }
+
+    /// Only Dart hands blocked apps to the engine, looking their UIDs up
+    /// again as it does: the app's screen when it is up, otherwise the
+    /// restore, which takes any waiting choice on the way.
+    private fun handBlockingToDart() {
+        if (HeadlessRestore.uiEngineAlive) {
+            notifyChoicesListener()
+        } else if (isRunning) {
+            HeadlessRestore.startIfNoUi(this)
+        }
+    }
+
+    private fun appLabel(pkg: String): String = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    } catch (e: Exception) {
+        pkg
+    }
+
+    /// Tell the user what [pkg] got, with buttons for the other choices.
+    private fun postNewAppNotice(pkg: String, choice: String) {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        val prefs = flutterPrefs()
+        val texts = NewAppPolicy.texts { key ->
+            prefs.getString(NewAppPolicy.PREF_TEXT_PREFIX + key, null)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    NEW_APP_CHANNEL_ID,
+                    texts.channel,
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+            )
+        }
+        var flags = PendingIntent.FLAG_UPDATE_CURRENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags = flags or PendingIntent.FLAG_IMMUTABLE
+        @Suppress("DEPRECATION")
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, NEW_APP_CHANNEL_ID)
+        } else {
+            Notification.Builder(this)
+        }
+        builder
+            .setContentTitle(texts.title(appLabel(pkg)))
+            .setContentText(texts.state(choice))
+            .setSmallIcon(R.drawable.ic_stat_aegis)
+            .setAutoCancel(true)
+        packageManager.getLaunchIntentForPackage(packageName)?.let {
+            builder.setContentIntent(PendingIntent.getActivity(this, 0, it, flags))
+        }
+        val actions = NewAppPolicy.actionsFor(choice, AppLock.isOn(this), perAppSupported())
+        for (next in actions) {
+            val intent = serviceIntent(ACTION_NEW_APP_CHOICE)
+                .putExtra(EXTRA_PACKAGE, pkg)
+                .putExtra(EXTRA_CHOICE, next)
+            // One request code per package and choice: PendingIntents that
+            // differ only in their extras are the same to the system.
+            val pending = PendingIntent.getService(this, "$pkg/$next".hashCode(), intent, flags)
+            builder.addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, R.drawable.ic_stat_aegis),
+                    texts.action(next),
+                    pending,
+                ).build(),
+            )
+        }
+        try {
+            manager.notify(pkg, NEW_APP_NOTIFICATION_ID, builder.build())
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot post the new-app notification", e)
+        }
     }
 
     /// True for a button on the notification or the widget that would turn
@@ -1071,6 +1274,14 @@ class AegisVpnService : VpnService(), Runnable {
 
     override fun onDestroy() {
         contentResolver.unregisterContentObserver(privateDnsObserver)
+        if (packageReceiverOn) {
+            packageReceiverOn = false
+            try {
+                unregisterReceiver(packageReceiver)
+            } catch (e: Exception) {
+                Log.w(TAG, "Cannot stop watching for new apps", e)
+            }
+        }
         stopVpn()
         super.onDestroy()
     }

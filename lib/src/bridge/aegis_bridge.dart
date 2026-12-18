@@ -264,6 +264,31 @@ class AegisBridge {
 
   /// Replaces the channel call in tests.
   @visibleForTesting
+  static Future<Map<String, String>> Function()? debugTakeNewAppChoicesOverride;
+
+  /// Choices the tunnel service gave newly installed apps (package to
+  /// "filter", "exclude" or "block"), handed over once. Empty off Android
+  /// or when the call fails.
+  static Future<Map<String, String>> takeNewAppChoices() async {
+    try {
+      final override = debugTakeNewAppChoicesOverride;
+      if (override != null) return await override();
+      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+        return {};
+      }
+      final raw = await _vpnChannel
+          .invokeMapMethod<String, dynamic>('takeNewAppChoices');
+      return {
+        for (final entry in (raw ?? const <String, dynamic>{}).entries)
+          if (entry.value is String) entry.key: entry.value as String,
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Replaces the channel call in tests.
+  @visibleForTesting
   static Future<Map<String, int>> Function(List<String> packages)?
       debugResolvePackageUidsOverride;
 
@@ -712,10 +737,32 @@ class AegisBridge {
   static void listenForTunnelState(
       void Function(Map<String, dynamic> diagnostics) listener) {
     _tunnelListener = listener;
+    _listenToService();
+  }
+
+  static Future<void> Function()? _newAppChoicesListener;
+
+  /// Have [listener] called when the tunnel service gave a new app a choice
+  /// (Android only); it then takes it with [takeNewAppChoices].
+  static void listenForNewAppChoices(Future<void> Function() listener) {
+    _newAppChoicesListener = listener;
+    _listenToService();
+  }
+
+  /// Stop calling [listener]; a listener set after it stays.
+  static void stopListeningForNewAppChoices(Future<void> Function() listener) {
+    if (_newAppChoicesListener == listener) _newAppChoicesListener = null;
+  }
+
+  static void _listenToService() {
     _vpnChannel.setMethodCallHandler((call) async {
-      if (call.method != 'tunnelStateChanged') return null;
-      final raw = call.arguments;
-      if (raw is Map) _tunnelListener?.call(raw.cast<String, dynamic>());
+      switch (call.method) {
+        case 'tunnelStateChanged':
+          final raw = call.arguments;
+          if (raw is Map) _tunnelListener?.call(raw.cast<String, dynamic>());
+        case 'newAppChoicesChanged':
+          await _newAppChoicesListener?.call();
+      }
       return null;
     });
   }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/network_rule.dart';
+import '../providers/new_app_policy.dart';
 
 /// Export and restore the user's configuration as JSON.
 ///
@@ -27,6 +28,8 @@ class ConfigSyncService {
       'block_cname_trackers': prefs.getBool('block_cname_trackers') ?? true,
       'block_idn_domains': prefs.getBool('block_idn_domains') ?? false,
       'youtube_restriction': prefs.getInt('youtube_restriction') ?? 0,
+      prefNewAppPolicy: parseNewAppPolicy(prefs.getString(prefNewAppPolicy)),
+      prefNewAppNotify: prefs.getBool(prefNewAppNotify) ?? false,
       prefNetworkScope:
           prefs.getString(prefNetworkScope) ?? NetworkScope.all.stored,
       prefSsidExceptionsOn: prefs.getBool(prefSsidExceptionsOn) ?? false,
@@ -77,6 +80,13 @@ class ConfigSyncService {
       final youtube = data['youtube_restriction'];
       if (youtube is int && youtube >= 0 && youtube <= 2) {
         await prefs.setInt('youtube_restriction', youtube);
+      }
+      final newApps = data[prefNewAppPolicy];
+      if (newApps is String && newAppPolicies.contains(newApps)) {
+        await prefs.setString(prefNewAppPolicy, newApps);
+      }
+      if (data[prefNewAppNotify] is bool) {
+        await prefs.setBool(prefNewAppNotify, data[prefNewAppNotify] as bool);
       }
       final scope = data[prefNetworkScope];
       if (scope is String &&

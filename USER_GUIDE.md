@@ -78,6 +78,7 @@ Chuyển sang tab **Analytics**:
 Chuyển sang tab **Settings**:
 * Tại mục **App-by-App Split Tunneling**, nhập Package Name của ứng dụng (ví dụ: `com.zing.zalo` hoặc `com.vietcombank.mobile`) và bấm **ADD**.
 * Các ứng dụng trong danh sách này sẽ đi thẳng ra mạng internet mà không chạy qua Local VPN của AegisNet.
+* Thẻ **Ứng dụng mới** (Android) chọn cách xử lý ứng dụng được cài khi đang bật bảo vệ: **Lọc (như trước)**, mặc định; **Bỏ ra khỏi VPN**, cho ứng dụng từ chối chạy khi có VPN; hoặc **Chặn truy vấn của nó** (Android 10 trở lên). Ứng dụng bị bỏ ra hoặc bị chặn luôn có thông báo, và các nút trong thông báo đổi lựa chọn. Bật **Báo cho tôi mỗi ứng dụng mới** để có cả thông báo cho ứng dụng được lọc. Khi khóa ứng dụng đang bật, các nút chỉ làm bảo vệ chặt hơn. Android chỉ báo các ứng dụng có biểu tượng trên màn hình chính, và chỉ khi đang bật bảo vệ.
 
 ---
 

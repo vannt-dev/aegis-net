@@ -352,6 +352,9 @@ void main() {
       final cname = find.byKey(const Key('cname_switch'));
       await tester.scrollUntilVisible(cname, 300,
           scrollable: find.byType(Scrollable).first);
+      // Seen at the edge is not enough to tap its middle.
+      await tester.ensureVisible(cname);
+      await tester.pumpAndSettle();
       await tester.tap(cname);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('pin_check_dialog')), findsOneWidget);
