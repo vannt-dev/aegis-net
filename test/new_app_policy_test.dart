@@ -193,6 +193,25 @@ void main() {
       expect(pushedUids.last, isEmpty);
     });
 
+    test('a blocked app installed again stays blocked under its new UID',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'blocked_apps': ['com.example.game'],
+      });
+      final vpn = await ready();
+      expect(vpn.isUidBlocked(10500), isTrue);
+
+      // Removed and installed again: Android hands it a new UID, and the
+      // Android side, which keeps the choice, says so with nothing waiting.
+      installed['com.example.game'] = 10501;
+      await vpn.takeNewAppChoices();
+
+      expect(vpn.blockedApps, ['com.example.game']);
+      expect(vpn.isUidBlocked(10501), isTrue);
+      expect(vpn.isUidBlocked(10500), isFalse);
+      expect(pushedUids.last, [10501]);
+    });
+
     test('an unknown choice changes nothing', () async {
       final vpn = await ready();
       waiting = {'com.example.game': 'firewall'};

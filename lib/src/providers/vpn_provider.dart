@@ -1333,6 +1333,10 @@ class VpnProvider extends ChangeNotifier {
       await _saveAppChoices();
       await _applyBlockedApps();
       notifyListeners();
+    } else {
+      // Nothing new, but Android also says so when an app that keeps a
+      // choice was installed again: a blocked one then runs under a new UID.
+      await _applyBlockedApps();
     }
   }
 
