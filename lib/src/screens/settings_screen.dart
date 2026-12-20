@@ -994,6 +994,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
             ),
           ),
+          Center(
+            child: TextButton.icon(
+              key: const Key('open_source_licences'),
+              style: TextButton.styleFrom(foregroundColor: accent),
+              icon: const Icon(Icons.description_outlined, size: 16),
+              label: Text(AppStrings.get('settings_licences'),
+                  style: const TextStyle(fontSize: 12)),
+              onPressed: () => showLicensePage(
+                context: context,
+                applicationName: 'AegisNet',
+                applicationVersion: kAppVersion,
+              ),
+            ),
+          ),
         ],
       ),
     );

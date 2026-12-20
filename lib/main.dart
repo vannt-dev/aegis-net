@@ -7,10 +7,12 @@ import 'src/providers/vpn_provider.dart';
 import 'src/providers/theme_provider.dart';
 import 'src/screens/app_lock_screen.dart';
 import 'src/screens/main_navigation_screen.dart';
+import 'src/services/bundled_licences.dart';
 import 'src/services/headless_restore.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  registerBundledLicences();
   runApp(
     MultiProvider(
       providers: [
