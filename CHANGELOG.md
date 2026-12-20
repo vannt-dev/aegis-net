@@ -11,6 +11,13 @@ verified native pipeline on Android.
 - **Open source licences.** A link at the bottom of Settings opens the
   licences of the open source libraries AegisNet is built with.
 
+### Fixed
+
+- **Protection went off after an update (Android).** Updating AegisNet stopped
+  protection until it was turned on again by hand. It now comes back by itself
+  if it was on before the update, a running pause included. The first update
+  to a version with this fix still needs it turned on once.
+
 ## [1.15.1] — 2026-12-20
 
 Less battery use while protection is on, and two fixes around starting it.
