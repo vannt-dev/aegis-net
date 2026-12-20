@@ -311,6 +311,7 @@ class AppStrings {
       'settings_schedule_title': 'Scheduled Parental Controls',
       'settings_schedule_desc':
           'Enforces Adult content filtering from %1 to %2, then restores your own setting.',
+      'settings_licences': 'Open source licences',
       'settings_backup_title': 'Configuration Backup & Restore',
       'settings_backup_json': 'BACKUP JSON',
       'settings_exported_title': 'Exported Configuration JSON',
@@ -651,6 +652,7 @@ class AppStrings {
       'settings_schedule_title': 'Hẹn Giờ Kiểm Soát Trẻ Em',
       'settings_schedule_desc':
           'Bật lọc nội dung người lớn từ %1 đến %2, sau đó trả lại thiết lập của bạn.',
+      'settings_licences': 'Giấy phép mã nguồn mở',
       'settings_backup_title': 'Sao Lưu & Khôi Phục Cấu Hình',
       'settings_backup_json': 'SAO LƯU JSON',
       'settings_exported_title': 'JSON Cấu Hình Đã Xuất',
@@ -974,6 +976,7 @@ class AppStrings {
       'settings_applying': '적용 중…',
       'settings_schedule_title': '예약된 자녀 보호',
       'settings_schedule_desc': '%1부터 %2까지 성인 콘텐츠 필터를 적용한 뒤 원래 설정으로 되돌립니다.',
+      'settings_licences': '오픈소스 라이선스',
       'settings_backup_title': '설정 백업 및 복원',
       'settings_backup_json': 'JSON 백업',
       'settings_exported_title': '내보낸 설정 JSON',
@@ -1289,6 +1292,7 @@ class AppStrings {
       'settings_applying': '適用中…',
       'settings_schedule_title': 'ペアレンタルコントロールのスケジュール',
       'settings_schedule_desc': '%1から%2まで成人向けコンテンツをフィルタし、その後元の設定に戻します。',
+      'settings_licences': 'オープンソースライセンス',
       'settings_backup_title': '設定のバックアップと復元',
       'settings_backup_json': 'JSONバックアップ',
       'settings_exported_title': 'エクスポートした設定JSON',

@@ -102,6 +102,15 @@
                 android:resource="@xml/aegis_widget_info" />
         </receiver>
 
+        <!-- Turns protection back on after an update of the app. -->
+        <receiver
+            android:name=".UpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Commands from automation apps (Tasker, MacroDroid, Automate).
              Exported with no permission: such apps cannot hold one another
              app defines. The receiver itself takes a command only while
