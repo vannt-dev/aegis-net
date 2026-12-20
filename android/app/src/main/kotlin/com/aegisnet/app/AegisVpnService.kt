@@ -22,7 +22,9 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.provider.Settings
+import android.system.Os
 import android.system.OsConstants
+import android.system.StructPollfd
 import android.util.Log
 import java.io.File
 import java.io.FileInputStream
@@ -103,6 +105,10 @@ class AegisVpnService : VpnService(), Runnable {
         /// app launch produces, shallow enough that a dead upstream is noticed
         /// rather than silently buffering for minutes.
         private const val WORKER_QUEUE_DEPTH = 256
+
+        /// How long the reader waits for a packet before it looks again whether
+        /// its tunnel is still the one in use.
+        private const val READ_WAIT_MS = 500
 
         /// Queries dropped because every worker was busy and the queue was full.
         /// Surfaced through diagnostics: a growing number means the upstream is
@@ -1190,11 +1196,23 @@ class AegisVpnService : VpnService(), Runnable {
         val inputStream = FileInputStream(pfd.fileDescriptor)
         val outputStream = FileOutputStream(pfd.fileDescriptor)
         val buffer = ByteArray(32767)
+        val waitFor = arrayOf(
+            StructPollfd().apply {
+                fd = pfd.fileDescriptor
+                events = OsConstants.POLLIN.toShort()
+            },
+        )
 
         // Tied to its own descriptor: after a rebuild isRunning is true again,
         // and this thread must not go on reading a tunnel that is gone.
         while (isRunning && vpnInterface === pfd) {
             try {
+                // The tunnel's descriptor does not block: read() answers 0 at
+                // once when no packet waits, and reading in a loop kept a whole
+                // core busy for as long as protection was on.
+                waitFor[0].revents = 0
+                if (Os.poll(waitFor, READ_WAIT_MS) == 0) continue
+                if (!isRunning || vpnInterface !== pfd) break
                 val length = inputStream.read(buffer)
                 if (length <= 0) continue
                 if (!nativeAvailable) continue

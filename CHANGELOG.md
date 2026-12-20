@@ -6,6 +6,24 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.15.1] — 2026-12-20
+
+Less battery use while protection is on, and two fixes around starting it.
+
+### Fixed
+
+- **Battery use while protection is on (Android).** The tunnel kept one
+  processor core busy for as long as it ran, even with no lookups to answer.
+  It now waits for the next lookup instead.
+- **Apps installed again while protection was off.** A blocked app removed
+  and installed again while protection was off could look addresses up
+  freely once protection was turned back on, until AegisNet itself was
+  restarted. It is now blocked again from the moment protection comes on.
+- **"AegisNet isn't responding" when opening the app.** Touching the screen
+  in the first seconds after opening AegisNet could freeze it until Android
+  offered to close it, while the saved filter lists were read back. They are
+  now read in the background, and a sync can no longer run into a reload.
+
 ## [1.15.0] — 2026-12-17
 
 A choice for newly installed apps, and settings that apply to a running tunnel

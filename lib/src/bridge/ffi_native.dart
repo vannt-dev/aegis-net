@@ -1,5 +1,6 @@
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
@@ -272,6 +273,25 @@ class AegisNativeBindings {
       malloc.free(text);
       malloc.free(keyPtr);
     }
+  }
+
+  /// [loadRulesFromList] (or [loadRules] without a [key]) on a background
+  /// isolate. A big list takes seconds to read, and on the main isolate that
+  /// froze the screen until Android offered to close the app. The engine is
+  /// one for the whole process, so rules loaded there are the app's rules.
+  /// Null when the engine is not loaded.
+  static Future<int?> loadRulesInBackground(
+      String rulesText, int categoryId, String? key) async {
+    if (!_isLoaded) return null;
+    return Isolate.run(() {
+      // A new isolate starts with none of this class's lookups.
+      if (!initNativeLibrary()) return null;
+      if (key != null) {
+        final count = loadRulesFromList(rulesText, categoryId, key);
+        if (count != null) return count;
+      }
+      return loadRules(rulesText, categoryId);
+    });
   }
 
   /// JSON saying whether a lookup of [domain] would be blocked and why, or
