@@ -6,6 +6,11 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.16.0] — 2026-12-20
+
+Protection comes back by itself after an update, and the open source licences
+are in the app.
+
 ### Added
 
 - **Open source licences.** A link at the bottom of Settings opens the
@@ -15,8 +20,8 @@ verified native pipeline on Android.
 
 - **Protection went off after an update (Android).** Updating AegisNet stopped
   protection until it was turned on again by hand. It now comes back by itself
-  if it was on before the update, a running pause included. The first update
-  to a version with this fix still needs it turned on once.
+  if it was on before the update, a running pause included. After the update
+  to 1.16.0 itself, turn protection on once more by hand.
 
 ## [1.15.1] — 2026-12-20
 
