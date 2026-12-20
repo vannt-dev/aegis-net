@@ -45,6 +45,9 @@ class AegisVpnService : VpnService(), Runnable {
         const val ACTION_PAUSE = "com.aegisnet.app.PAUSE"
         const val ACTION_RESUME = "com.aegisnet.app.RESUME"
 
+        /// Bring protection back as it was before an update of the app.
+        const val ACTION_RESTORE = "com.aegisnet.app.RESTORE"
+
         /// Post the notification and the widget again, for a change made in
         /// the app that they show (the app lock being turned on or off).
         const val ACTION_REFRESH = "com.aegisnet.app.REFRESH"
@@ -381,8 +384,9 @@ class AegisVpnService : VpnService(), Runnable {
             // the "unknown action" branch, so Always-on built no tunnel at
             // all, and with "Block connections without VPN" the phone had no
             // network until the app was opened. Same settings as a restart.
-            VpnService.SERVICE_INTERFACE -> {
-                Log.i(TAG, "Started by Always-on VPN")
+            // An update of the app wants the same, a running pause included.
+            VpnService.SERVICE_INTERFACE, ACTION_RESTORE -> {
+                Log.i(TAG, "Started by ${intent.action}")
                 enterForeground()
                 startVpn(loadBypassApps(), loadIntercept())
                 HeadlessRestore.startIfNoUi(this)
@@ -426,6 +430,7 @@ class AegisVpnService : VpnService(), Runnable {
             }
             ACTION_STOP -> {
                 if (lockedShortcut(intent)) return START_STICKY
+                UpdateRestore.remember(this, false)
                 stopVpn()
             }
             ACTION_PAUSE -> {
@@ -1121,6 +1126,7 @@ class AegisVpnService : VpnService(), Runnable {
             networkIdle = !networkAllows
             watchNetwork()
             publishStartResult(true, null)
+            UpdateRestore.remember(this, true)
             // The notification was posted before the tunnel knew the network.
             if (networkIdle || wasNetworkIdle) {
                 try {
@@ -1145,6 +1151,7 @@ class AegisVpnService : VpnService(), Runnable {
     /// claiming otherwise, and Dart has to hear about it.
     private fun failStart(reason: String) {
         isRunning = false
+        UpdateRestore.remember(this, false)
         publishStartResult(false, reason)
         publishState(this)
         leaveForeground()
@@ -1286,6 +1293,7 @@ class AegisVpnService : VpnService(), Runnable {
     override fun onRevoke() {
         Log.w(TAG, "VPN consent revoked by the system")
         markTunnelDown(ERROR_ESTABLISH_DENIED)
+        UpdateRestore.remember(this, false)
         stopVpn()
         super.onRevoke()
     }
