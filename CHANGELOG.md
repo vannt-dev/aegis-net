@@ -6,6 +6,10 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.15.1] — 2026-12-20
+
+Less battery use while protection is on, and two fixes around starting it.
+
 ### Fixed
 
 - **Battery use while protection is on (Android).** The tunnel kept one
