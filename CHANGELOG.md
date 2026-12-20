@@ -6,6 +6,11 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Added
+
+- **Open source licences.** A link at the bottom of Settings opens the
+  licences of the open source libraries AegisNet is built with.
+
 ## [1.15.1] — 2026-12-20
 
 Less battery use while protection is on, and two fixes around starting it.

@@ -27,6 +27,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Shown on the licence page; written by tool/engine_licences.py.
+    - assets/licenses/engine.txt
 
 # Nguon icon nam o assets/branding/ (SVG + render.mjs). Sua thiet ke thi chay:
 #   node assets/branding/render.mjs && dart run flutter_launcher_icons

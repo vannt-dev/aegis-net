@@ -333,4 +333,9 @@ AegisNet uses GitHub Actions for CI/CD with parallel job execution, Cargo & Grad
 
 ## 📜 License
 
-Distributed under the MIT License. See `LICENSE` for more information.
+The app in this repository is distributed under the MIT License. See [LICENSE](LICENSE).
+The engine (`rust/aegis_core`) is a separate private repository and is not covered by it.
+
+The open source libraries AegisNet is built with keep their own licences; the app lists them under
+**Settings > Open source licences**. After the engine gains or loses a library, run
+`python tool/engine_licences.py` to update that list.

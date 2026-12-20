@@ -101,6 +101,12 @@ jobs:
           cargo check
           cargo test --verbose
 
+      # A warning only: the engine's libraries can change without a change here.
+      - name: Check the engine's licence list
+        run: |
+          python3 tool/engine_licences.py --check || \
+            echo "::warning::assets/licenses/engine.txt is out of date; run python tool/engine_licences.py"
+
   test-flutter-web:
     name: 🌐 Flutter Web Test & Build
     needs: changes
