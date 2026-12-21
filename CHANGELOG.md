@@ -6,6 +6,10 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.16.1] — 2026-12-21
+
+Blocking one app no longer affects other apps.
+
 ### Fixed
 
 - **Blocking one app made a site fail in other apps for a few seconds.** After
