@@ -6,6 +6,12 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Blocking one app made a site fail in other apps for a few seconds.** After
+  an app you blocked tried to reach a site, other apps could not reach that
+  site either for about ten seconds. Only the blocked app is refused now.
+
 ## [1.16.0] — 2026-12-20
 
 Protection comes back by itself after an update, and the open source licences
