@@ -1387,8 +1387,12 @@ class VpnProvider extends ChangeNotifier {
   }
 
   /// After a change to the user's own lists, which may share a name with a
-  /// blocked service.
-  void _applyChosenServices() => chosenServices.forEach(_applyService);
+  /// blocked service. That can change how an open service closes, which the
+  /// tunnel service has to know at once: the app may be closed next.
+  void _applyChosenServices() {
+    chosenServices.forEach(_applyService);
+    unawaited(_saveTimeWindows());
+  }
 
   /// Make the engine hold what it should for one service, whatever it held.
   /// The service stays blocked in its allowed time too, with an allow on top

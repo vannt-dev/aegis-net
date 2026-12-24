@@ -376,6 +376,22 @@ void main() {
       expect(prefs.getString(prefTimeWindows), '1020-1140:0');
     });
 
+    test('blocking a name in an open service leaves its end to the clock check',
+        () async {
+      clock = at(18);
+      final vpn = await start();
+      await vpn.setServiceRule('tiktok', blocked: true, allowed: evening);
+      vpn.addBlacklistDomain('ads.tiktok.com');
+      await pumpEventQueue();
+      // The app may be closed before it next looks at the clock itself.
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(prefTimeWindows), '1020-1140:1');
+
+      vpn.removeBlacklistDomain('ads.tiktok.com');
+      await pumpEventQueue();
+      expect(prefs.getString(prefTimeWindows), '1020-1140:${secs(at(19))}');
+    });
+
     test('Google sign-in is not reopened against the user\'s own block',
         () async {
       SharedPreferences.setMockInitialValues({
