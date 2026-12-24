@@ -42,6 +42,7 @@ flowchart LR
 - **⚡ DNS Cache**: Answers already seen are served from memory until they expire, for low latency.
 - **🗺️ Local DNS Mapping & Custom Hosts**: Define custom internal DNS host overrides (`domain` -> `IP`, e.g. `myrouter.local` -> `192.168.1.1`) with real-time UI control.
 - **⏰ Scheduled Quiet Hours (Parental Controls)**: Automatic category filter activation during configured quiet hours (e.g. 22:00 - 06:00).
+- **🚫 Block services**: Block TikTok, YouTube, Instagram and Threads, Snapchat, X, Discord, Reddit, Twitch, Netflix or Roblox as a whole, in the app and in the browser, and give each one a time of day when it is allowed (e.g. Roblox from 17:00 to 19:00). It follows the clock with the app closed too; allowing more than before asks for the PIN when the app lock is on. See [what it cannot do](#block-services-what-it-cannot-do).
 - **🔒 Enforced SafeSearch**: Exact-host SafeSearch rewriting for Google, Bing & DuckDuckGo (unrelated subdomains such as `mail.google.com` are never touched).
 - **📺 YouTube Restricted Mode (optional)**: Moderate or Strict, in the browser and the YouTube app, for everyone on the device. Off by default; lowering it asks for the PIN when the app lock is on.
 - **🌐 DNS-over-HTTPS, DNS-over-TLS & DNS-over-QUIC**: Encrypted upstream over DoH (RFC 8484, `application/dns-message`), DoT (RFC 7858, port 853) or DoQ (RFC 9250, UDP port 853). The built-in providers (Cloudflare, Google, AdGuard, Quad9) use DoH with IP-literal endpoints to avoid resolver bootstrap loops; a custom resolver can be an `https://` URL, a `tls://host[:port][#name]` target or a `quic://host[:port][#name]` target, where `#name` is the certificate name to verify when the host is an address.
@@ -91,6 +92,13 @@ The malware list is URLhaus data ([CC0](https://creativecommons.org/publicdomain
 as published by [malware-filter](https://gitlab.com/malware-filter/urlhaus-filter)
 (CC0 and MIT).
 
+The domains behind **Block services** do come with the app. They are a short
+selection made by hand from
+[v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)
+(MIT), checked against the names the services' own sites load or, for Reddit and
+Roblox, the name servers behind each domain. The project's notice is in the app
+under **Settings > Open source licences**.
+
 ---
 
 ## 🎯 What DNS Filtering Can and Cannot Block
@@ -118,6 +126,23 @@ approach: YouTube Premium (or Premium Lite), watching in a browser with a conten
 blocker such as Firefox with uBlock Origin, or an alternative client such as
 NewPipe. Get any of these from their official site, F-Droid or GitHub only, and
 note that YouTube's terms forbid blocking its ads.
+
+### Block services: what it cannot do
+
+- An app that uses its own encrypted DNS or fixed addresses can get around it,
+  and so can apps and networks you left out and a Private DNS provider set in
+  Android.
+- A video, game or chat that is already open can go on for a while after the
+  allowed time ends, and a change can take a few minutes to show.
+- The times follow the device's clock, so changing the clock moves them.
+- Names that other services need stay open, so signing in to Google works while
+  YouTube is blocked. Facebook and Telegram are not offered: Facebook's names
+  also serve "Log in with Facebook" in other apps, and Telegram connects to
+  fixed addresses.
+- Blocking YouTube also stops its videos inside other sites and apps. Signing
+  in elsewhere with an account of a blocked service stops working too.
+- During its allowed time, the filter lists do not apply to a service's own
+  addresses. Your own allow list and block list always win.
 
 ---
 

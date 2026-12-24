@@ -358,7 +358,7 @@ class _LogsScreenState extends State<LogsScreen> {
                                   !allowed &&
                                   allowedUntil != null
                               ? AppStrings.get('reason_temporary_allow')
-                              : item.reasonText,
+                              : vpn.logReasonText(item),
                           key: const ValueKey('log-actions-reason'),
                           textAlign: TextAlign.center,
                           style: TextStyle(

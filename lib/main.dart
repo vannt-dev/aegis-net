@@ -30,14 +30,24 @@ void main() {
 @pragma('vm:entry-point')
 Future<void> restoreWithoutUi() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await restoreEngineWithoutUi(done: _headlessDone);
+}
+
+/// Started by the tunnel service the same way when a time-based rule starts or
+/// ends while the app is closed (see [applyTimeRulesWithoutUi]).
+@pragma('vm:entry-point')
+Future<void> followClockWithoutUi() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await applyTimeRulesWithoutUi(done: _headlessDone);
+}
+
+Future<void> _headlessDone() async {
   const channel = MethodChannel('com.aegisnet/headless');
-  await restoreEngineWithoutUi(done: () async {
-    try {
-      await channel.invokeMethod<void>('done');
-    } catch (_) {
-      // The service shuts the engine down on its own after a while.
-    }
-  });
+  try {
+    await channel.invokeMethod<void>('done');
+  } catch (_) {
+    // The service shuts the engine down on its own after a while.
+  }
 }
 
 class AegisApp extends StatelessWidget {

@@ -40,3 +40,24 @@ Future<void> restoreEngineWithoutUi({
     await done();
   }
 }
+
+/// Bring the rules that depend on the time of day up to date while the app is
+/// closed: the allowed times of blocked services, and quiet hours. The tunnel
+/// service runs this in a Flutter engine of its own when it sees that one of
+/// them starts or ends, and waits for [done] like above.
+Future<void> applyTimeRulesWithoutUi({
+  required Future<void> Function() done,
+  @visibleForTesting DateTime Function() now = DateTime.now,
+}) async {
+  VpnProvider? provider;
+  try {
+    provider =
+        VpnProvider(enableSimulation: false, timeRulesOnly: true, clock: now);
+    await provider.ready;
+  } catch (e) {
+    debugPrint('[AegisHeadless] time rules failed: $e');
+  } finally {
+    provider?.dispose();
+    await done();
+  }
+}

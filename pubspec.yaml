@@ -30,6 +30,8 @@ flutter:
   assets:
     # Shown on the licence page; written by tool/engine_licences.py.
     - assets/licenses/engine.txt
+    # Where the domains of the services to block come from.
+    - assets/licenses/service_domains.txt
 
 # Nguon icon nam o assets/branding/ (SVG + render.mjs). Sua thiet ke thi chay:
 #   node assets/branding/render.mjs && dart run flutter_launcher_icons

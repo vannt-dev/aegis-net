@@ -6,6 +6,22 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Added
+
+- **Block a whole service, with an allowed time.** In Settings, choose TikTok,
+  YouTube, Instagram and Threads, Snapchat, X, Discord, Reddit, Twitch, Netflix
+  or Roblox. Each is blocked all day, or allowed for a time of day you set and
+  blocked the rest of it, also with the app closed. With the app lock on,
+  unblocking a service or allowing it for longer asks for the PIN. The query
+  log and **Test a domain** name the service. The README lists what it cannot
+  do.
+
+### Fixed
+
+- **Quiet hours did not start or end with the app closed (Android).** They were
+  followed only while AegisNet was open. They now start and end within about a
+  minute while protection is on.
+
 ## [1.16.1] — 2026-12-21
 
 Blocking one app no longer affects other apps.

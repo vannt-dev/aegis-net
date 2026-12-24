@@ -13,6 +13,7 @@ import 'app_lock_screen.dart';
 import 'automation_card.dart';
 import 'network_rule_card.dart';
 import 'new_app_policy_card.dart';
+import 'services_screen.dart';
 
 const Color emeraldColor = Color(0xFF10B981);
 const Color emeraldDarkColor = Color(0xFF065F46);
@@ -759,6 +760,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+
+          const SizedBox(height: 24),
+
+          const ServicesCard(),
 
           const SizedBox(height: 24),
 

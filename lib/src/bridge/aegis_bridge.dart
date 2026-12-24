@@ -528,8 +528,21 @@ class AegisBridge {
     publishSettings();
   }
 
+  /// The clock timed allows run out by when the native engine is not loaded.
+  @visibleForTesting
+  static DateTime Function() debugNow = DateTime.now;
+
+  /// Drop the allow and block lists kept for when the native engine is not
+  /// loaded, which outlive one test.
+  @visibleForTesting
+  static void debugForgetRules() {
+    _whitelistedDomains.clear();
+    _blacklistedDomains.clear();
+    _temporaryAllows.clear();
+  }
+
   static bool _temporarilyAllowed(String domain) {
-    final now = DateTime.now();
+    final now = debugNow();
     _temporaryAllows.removeWhere((_, until) => !until.isAfter(now));
     return _matchesRuleSet(_temporaryAllows.keys.toSet(), domain);
   }

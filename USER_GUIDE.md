@@ -23,6 +23,7 @@
 11. [Widget Màn Hình Chính (Android)](#11-widget-màn-hình-chính-android)
 12. [Mạng Được Bảo Vệ (Android)](#12-mạng-được-bảo-vệ-android)
 13. [Ứng Dụng Tự Động Hoá (Android)](#13-ứng-dụng-tự-động-hoá-android)
+14. [Chặn Dịch Vụ](#14-chặn-dịch-vụ)
 
 ---
 
@@ -156,3 +157,15 @@ Chuyển sang tab **Settings**:
 * Mã lỗi: `automation_disabled` (mục cài đặt đang tắt), `sender_unknown` (Android không cho biết người gửi, và không có extra `sender` hoặc lệnh cần ứng dụng đã được xác định), `sender_not_allowed` (ứng dụng gửi không có trong danh sách), `unknown_action`, `missing_minutes`, `invalid_minutes`, `minutes_out_of_range`, `vpn_consent_missing` (mở AegisNet một lần và đồng ý VPN), `not_running` (tạm dừng cần bảo vệ đang bật), `app_locked` (khi bật khóa ứng dụng chỉ nhận lệnh bật và hỏi trạng thái), `start_refused` (Android không cho bật bảo vệ từ nền; hãy mở AegisNet).
 * Bật bảo vệ cần một lúc: `ok` nghĩa là lệnh đã được nhận. Gửi `GET_STATUS` sau vài giây để xem `protected`.
 * Thẻ cài đặt có cùng danh sách ở mục **Tham chiếu intent**, kèm nút **Sao chép**.
+
+---
+
+## 14. Chặn Dịch Vụ
+* Trong **Cài đặt**, tìm mục **Chặn dịch vụ** rồi chạm **CHỌN DỊCH VỤ**. Bật một dịch vụ (TikTok, YouTube, Instagram / Threads, Snapchat, X, Discord, Reddit, Twitch, Netflix hoặc Roblox) để chặn nó cả trong ứng dụng lẫn trình duyệt, cho mọi người dùng thiết bị.
+* Dịch vụ bị chặn sẽ bị chặn cả ngày. Chạm **Thêm giờ cho phép** rồi chọn giờ bắt đầu và giờ kết thúc để cho phép mỗi ngày trong khung giờ đó, ví dụ từ 17:00 đến 19:00. Khung giờ có thể qua nửa đêm. **Bỏ giờ cho phép** sẽ chặn lại cả ngày.
+* Khung giờ tự bắt đầu và kết thúc khi đang bật bảo vệ, kể cả khi đã đóng AegisNet. Lúc bắt đầu có thể trễ tối đa một phút.
+* Khi bật khóa ứng dụng, việc bỏ chặn một dịch vụ, thêm giờ cho phép hoặc kéo dài giờ cho phép sẽ hỏi mã PIN.
+* Danh sách của bạn được ưu tiên: tên miền trong danh sách cho phép luôn dùng được, còn tên miền trong danh sách chặn vẫn bị chặn trong giờ cho phép.
+* **Những gì không làm được:** ứng dụng tự dùng DNS mã hóa riêng hoặc địa chỉ cố định có thể vượt qua, và các ứng dụng, mạng bạn đã loại ra hay nhà cung cấp DNS riêng tư đặt trong Android cũng vậy. Video, trò chơi hoặc cuộc trò chuyện đang mở có thể còn chạy thêm một lúc. Khung giờ tính theo đồng hồ của thiết bị.
+* Chặn YouTube cũng dừng video YouTube nằm trong trang web và ứng dụng khác; đăng nhập Google vẫn hoạt động. Đăng nhập nơi khác bằng tài khoản của dịch vụ bị chặn sẽ không dùng được. Trong giờ cho phép, các danh sách lọc không áp dụng cho địa chỉ riêng của dịch vụ đó.
+* Facebook và Telegram không có trong danh sách: chặn tên miền của Facebook sẽ làm hỏng **Đăng nhập bằng Facebook** trong ứng dụng khác, còn Telegram kết nối tới địa chỉ cố định.
