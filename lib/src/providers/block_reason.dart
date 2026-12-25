@@ -1,5 +1,6 @@
 import '../i18n/app_strings.dart';
 import '../services/rule_downloader_service.dart';
+import 'service_block.dart';
 
 /// What the engine says a lookup of [domain] gets, and why.
 ///
@@ -28,8 +29,8 @@ class DomainVerdict {
       );
 
   /// The sentence to show for this verdict.
-  String describe() =>
-      describeReason(blocked: blocked, reason: reason, list: list);
+  String describe() => describeReason(
+      blocked: blocked, reason: reason, list: list, domain: domain);
 }
 
 /// Reasons that name a filter category, which a list may stand behind.
@@ -39,6 +40,9 @@ const Set<String> _categoryReasons = {'ads', 'trackers', 'malware', 'adult'};
 const Set<String> _knownReasons = {
   ..._categoryReasons,
   'custom_rule',
+  'service',
+  'service_open',
+  'service_kept',
   'app',
   'bypass',
   'safesearch',
@@ -65,6 +69,7 @@ String describeReason({
   String? reason,
   String? list,
   String? aliasOf,
+  String? domain,
 }) {
   if (reason == null || !_knownReasons.contains(reason)) {
     return AppStrings.get(blocked ? 'reason_blocked' : 'reason_none');
@@ -74,6 +79,10 @@ String describeReason({
   }
 
   final sentence = AppStrings.get('reason_$reason');
+  if (reason == 'service' || reason == 'service_open') {
+    return sentence.replaceAll(
+        '%s', serviceOf(domain ?? '')?.name ?? domain ?? '?');
+  }
   if (_categoryReasons.contains(reason)) {
     final source =
         list == null ? AppStrings.get('reason_builtin') : listDisplayName(list);

@@ -21,6 +21,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.system.Os
 import android.system.OsConstants
@@ -241,6 +242,7 @@ class AegisVpnService : VpnService(), Runnable {
     private val historyFlusher = object : Runnable {
         override fun run() {
             flushHistory()
+            checkTimeWindows()
             if (isRunning) historyHandler.postDelayed(this, HISTORY_FLUSH_MS)
         }
     }
@@ -265,6 +267,22 @@ class AegisVpnService : VpnService(), Runnable {
         } catch (e: UnsatisfiedLinkError) {
             // Engine without daily history; nothing to write.
         }
+    }
+
+    private var triedWindows: String? = null
+    private var triedWindowsAt = 0L
+
+    /// Has Dart apply the rules that start or end at a time of day, when one
+    /// is due and the app's screen is not there to do it.
+    private fun checkTimeWindows() {
+        if (!isRunning || HeadlessRestore.uiEngineAlive) return
+        val windows = TimeWindows.load(this)
+        if (!TimeWindows.isDueNow(windows)) return
+        val now = SystemClock.elapsedRealtime()
+        if (windows == triedWindows && now - triedWindowsAt < TimeWindows.RETRY_MS) return
+        triedWindows = windows
+        triedWindowsAt = now
+        HeadlessRestore.followClock(this)
     }
 
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }

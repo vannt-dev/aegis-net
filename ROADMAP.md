@@ -41,6 +41,8 @@
       MIUI / Android 14
 - [x] Scheduled Parental Control / Quiet Hours Blocking, restoring the user's
       own category setting when the window ends
+- [x] Block a whole service (TikTok, YouTube, Roblox, ...), all day or outside
+      an allowed time of day, followed with the app closed too
 - [x] Intercept hardcoded public resolvers (Google, Cloudflare, Quad9,
       OpenDNS, AdGuard, CleanBrowsing): their addresses are routed into the
       tunnel, plain DNS to them is filtered, DoT/DoH/DoQ is refused (TCP reset,

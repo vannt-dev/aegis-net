@@ -5,8 +5,10 @@ import '../bridge/aegis_bridge.dart';
 import 'app_info.dart';
 import 'block_reason.dart';
 import 'daily_history.dart';
+import 'daily_window.dart';
 import 'network_rule.dart';
 import 'new_app_policy.dart';
+import 'service_block.dart';
 import '../services/rule_downloader_service.dart';
 
 /// Saved YouTube Restricted Mode level, and its values (the engine's).
@@ -152,6 +154,10 @@ class VpnProvider extends ChangeNotifier {
   Timer? _simulationTimer;
   final bool enableSimulation;
 
+  /// True for a run by the tunnel service, without the app's screen, that only
+  /// brings the time-based rules up to date in an engine already filled.
+  final bool timeRulesOnly;
+
   /// Queries-per-sample history driving the traffic chart. Starts empty; it was
   /// seeded with `[15, 28, 42, 35, 50, 48, 62]`, which drew a convincing
   /// traffic curve on a device that had never resolved anything.
@@ -269,7 +275,7 @@ class VpnProvider extends ChangeNotifier {
   static const Duration _unnamedRetry = Duration(minutes: 1);
 
   @visibleForTesting
-  DateTime Function() debugNow = DateTime.now;
+  DateTime Function() debugNow;
 
   Future<void> _resolveNewApps() async {
     if (_resolvingApps) return;
@@ -383,12 +389,30 @@ class VpnProvider extends ChangeNotifier {
   /// at once when none was needed.
   Future<void> get pendingListSync => _pendingListSync ?? Future.value();
 
-  VpnProvider({this.enableSimulation = true}) {
+  VpnProvider({
+    this.enableSimulation = true,
+    this.timeRulesOnly = false,
+    DateTime Function() clock = DateTime.now,
+  }) : debugNow = clock {
+    if (timeRulesOnly) {
+      _ready = _initializeTimeRules();
+      return;
+    }
     AegisBridge.listenForTunnelState(onTunnelState);
     AegisBridge.listenForNewAppChoices(takeNewAppChoices);
     _ready = _initialize();
     _startAutoSyncScheduler();
     _startScheduleWatcher();
+  }
+
+  /// No lists, no downloads and no settings that do not depend on the time:
+  /// the engine has those, and this runs at every start and end of a window.
+  Future<void> _initializeTimeRules() async {
+    await _initPreferences();
+    if (!_settingsRead) return;
+    await AegisBridge.initEngine();
+    _applyAllServices();
+    await followClock();
   }
 
   Future<void> _initialize() async {
@@ -401,7 +425,7 @@ class VpnProvider extends ChangeNotifier {
     await _restoreFilterLists();
     // Last, so a window that ended while the app was closed hands the Adult
     // toggle back instead of leaving it forced on.
-    await _evaluateSchedule();
+    await followClock();
     await _adoptRunningTunnel();
     await AegisBridge.openHistory();
     refreshHistory();
@@ -559,6 +583,7 @@ class VpnProvider extends ChangeNotifier {
       AegisBridge.addWhitelistUntil(entry.key, entry.value);
     }
     _scheduleAllowExpiry();
+    _applyAllServices();
     for (final entry in _customHosts.entries) {
       AegisBridge.addCustomHost(entry.key, entry.value);
     }
@@ -573,12 +598,18 @@ class VpnProvider extends ChangeNotifier {
     await _initPreferences();
     await _saveAppChoices();
     await _bootstrapEngine();
+    await followClock();
     // The networks protection applies on may have changed with it.
     await AegisBridge.applyNetworkRule();
     notifyListeners();
   }
 
+  /// Whether the saved settings could be read. Defaults in their place must
+  /// not be taken for "no service is blocked".
+  bool _settingsRead = false;
+
   Future<void> _initPreferences() async {
+    _settingsRead = false;
     try {
       final prefs = await SharedPreferences.getInstance();
       _upstreamDns = prefs.getString('upstream_dns') ??
@@ -593,6 +624,9 @@ class VpnProvider extends ChangeNotifier {
       _youtubeRestriction =
           (prefs.getInt(prefYoutubeRestriction) ?? youtubeRestrictionOff)
               .clamp(youtubeRestrictionOff, youtubeRestrictionStrict);
+      _serviceRules
+        ..clear()
+        ..addAll(decodeServiceRules(prefs.getString(prefServiceRules)));
       _newAppPolicy = parseNewAppPolicy(prefs.getString(prefNewAppPolicy));
       _newAppNotify = prefs.getBool(prefNewAppNotify) ?? false;
       _networkScope =
@@ -655,6 +689,7 @@ class VpnProvider extends ChangeNotifier {
         }
       }
 
+      _settingsRead = true;
       notifyListeners();
     } catch (_) {}
   }
@@ -902,6 +937,7 @@ class VpnProvider extends ChangeNotifier {
     if (!_whitelist.contains(clean)) {
       _whitelist.add(clean);
       AegisBridge.addWhitelist(clean);
+      _applyChosenServices();
       _saveListPref('whitelist', _whitelist);
       notifyListeners();
     }
@@ -913,13 +949,14 @@ class VpnProvider extends ChangeNotifier {
     _saveListPref('whitelist', _whitelist);
     // The engine ends a timed allow along with the permanent one.
     if (_temporaryAllows.remove(domain) != null) _saveTemporaryAllows();
+    _applyChosenServices();
     notifyListeners();
   }
 
   /// When the timed allow on [domain] ends, or null when there is none.
   DateTime? temporaryAllowUntil(String domain) {
     final until = _temporaryAllows[domain.trim().toLowerCase()];
-    return until != null && until.isAfter(DateTime.now()) ? until : null;
+    return until != null && until.isAfter(debugNow()) ? until : null;
   }
 
   /// Let [domain] resolve for [duration], then block it again as before. The
@@ -930,9 +967,10 @@ class VpnProvider extends ChangeNotifier {
     // Whole seconds: the engine counts in seconds, and the saved value must
     // match what the engine was told.
     final until = DateTime.fromMillisecondsSinceEpoch(
-        (DateTime.now().add(duration).millisecondsSinceEpoch ~/ 1000) * 1000);
+        (debugNow().add(duration).millisecondsSinceEpoch ~/ 1000) * 1000);
     _temporaryAllows[clean] = until;
     AegisBridge.addWhitelistUntil(clean, until);
+    _applyChosenServices();
     _saveTemporaryAllows();
     _scheduleAllowExpiry();
     notifyListeners();
@@ -945,13 +983,14 @@ class VpnProvider extends ChangeNotifier {
     // The engine has one call that ends both kinds; put back the permanent one.
     AegisBridge.removeWhitelist(clean);
     if (_whitelist.contains(clean)) AegisBridge.addWhitelist(clean);
+    _applyChosenServices();
     _saveTemporaryAllows();
     _scheduleAllowExpiry();
     notifyListeners();
   }
 
   void _dropLapsedAllows() {
-    final now = DateTime.now();
+    final now = debugNow();
     _temporaryAllows.removeWhere((_, until) => !until.isAfter(now));
   }
 
@@ -963,7 +1002,7 @@ class VpnProvider extends ChangeNotifier {
     if (_temporaryAllows.isEmpty) return;
     final next =
         _temporaryAllows.values.reduce((a, b) => a.isBefore(b) ? a : b);
-    var wait = next.difference(DateTime.now());
+    var wait = next.difference(debugNow());
     if (wait.isNegative) wait = Duration.zero;
     _temporaryAllowTimer = Timer(wait + const Duration(seconds: 1), () {
       if (_disposed) return;
@@ -988,6 +1027,7 @@ class VpnProvider extends ChangeNotifier {
     if (!_blacklist.contains(clean)) {
       _blacklist.add(clean);
       AegisBridge.addBlacklist(clean);
+      _applyChosenServices();
       _saveListPref('blacklist', _blacklist);
       notifyListeners();
     }
@@ -996,6 +1036,7 @@ class VpnProvider extends ChangeNotifier {
   void removeBlacklistDomain(String domain) {
     _blacklist.remove(domain);
     AegisBridge.removeBlacklist(domain);
+    _applyChosenServices();
     _saveListPref('blacklist', _blacklist);
     notifyListeners();
   }
@@ -1011,7 +1052,44 @@ class VpnProvider extends ChangeNotifier {
 
   /// Whether a lookup of [domain] would be blocked right now, and why. Uses
   /// the current rules only; no lookup is made.
-  DomainVerdict testDomain(String domain) => AegisBridge.explainDomain(domain);
+  DomainVerdict testDomain(String domain) {
+    final verdict = AegisBridge.explainDomain(domain);
+    return DomainVerdict(
+      domain: verdict.domain,
+      blocked: verdict.blocked,
+      reason: _serviceReason(verdict.domain, verdict.reason),
+      list: verdict.list,
+    );
+  }
+
+  /// [DnsLogItem.reasonText], naming a blocked service as such. The engine
+  /// knows only that some rule of the user's decided it.
+  String logReasonText(DnsLogItem item) => describeReason(
+        blocked: item.isBlocked,
+        reason: _serviceReason(item.domain, item.reason),
+        list: item.list,
+        aliasOf: item.aliasOf,
+        domain: item.domain,
+      );
+
+  String? _serviceReason(String domain, String? reason) {
+    bool covered(Iterable<String> rules) =>
+        rules.any((rule) => _isUnder(domain.trim().toLowerCase(), rule));
+    if (reason == 'custom_rule') {
+      return serviceOf(domain) == null || covered(_blacklist)
+          ? reason
+          : 'service';
+    }
+    if (reason == 'allowlist' &&
+        !covered(_whitelist) &&
+        !covered(_temporaryAllows.keys)) {
+      if (isKeptOpen(domain)) return 'service_kept';
+      if (serviceWindow(serviceOf(domain)?.id ?? '') != null) {
+        return 'service_open';
+      }
+    }
+    return reason;
+  }
 
   /// Always block [domain]: the mirror image of [allowDomain].
   void blockDomain(String domain) {
@@ -1232,6 +1310,163 @@ class VpnProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(prefYoutubeRestriction, level);
     } catch (_) {}
+  }
+
+  /// The blocked services by id, each with the time of day it is allowed, or
+  /// null when it is blocked all day.
+  final Map<String, DailyWindow?> _serviceRules = {};
+
+  /// Until when each service with an allowed time is open now, as applied.
+  final Map<String, DateTime> _openServices = {};
+
+  /// Open services with a name the user blocked inside them. Those are opened
+  /// without an allow, which would win over the user's rule, and so do not
+  /// close by themselves.
+  final Set<String> _openWithoutEnd = {};
+
+  /// The blocked services, in the order they are offered.
+  List<BlockableService> get chosenServices => [
+        for (final service in blockableServices)
+          if (_serviceRules.containsKey(service.id)) service,
+      ];
+
+  bool isServiceChosen(String id) => _serviceRules.containsKey(id);
+
+  /// When a blocked service is allowed, or null when it never is.
+  DailyWindow? serviceWindow(String id) => _serviceRules[id];
+
+  /// Whether a blocked service is inside its allowed time now.
+  bool isServiceOpenNow(String id) => _openServices.containsKey(id);
+
+  /// Block a service, always or outside [allowed], or stop blocking it. The
+  /// user's own allow and block lists are left alone, and an allow there wins.
+  Future<void> setServiceRule(String id,
+      {required bool blocked, DailyWindow? allowed}) async {
+    await _ready;
+    final service = serviceById(id);
+    if (service == null) return;
+    if (blocked) {
+      _serviceRules[id] = allowed == null || allowed.isEmpty ? null : allowed;
+    } else {
+      _serviceRules.remove(id);
+    }
+    _applyService(service);
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          prefServiceRules, encodeServiceRules(_serviceRules));
+    } catch (_) {}
+    await _saveTimeWindows();
+  }
+
+  /// Bring the rules that depend on the time of day up to date. Runs every
+  /// minute, and from the tunnel service while the app is closed.
+  Future<void> followClock() async {
+    await _evaluateSchedule();
+    var changed = false;
+    for (final service in chosenServices) {
+      if (_openUntil(service) == _openServices[service.id]) continue;
+      _applyService(service);
+      changed = true;
+    }
+    await _saveTimeWindows();
+    if (changed && !_disposed) notifyListeners();
+  }
+
+  DateTime? _openUntil(BlockableService service) {
+    final window = _serviceRules[service.id];
+    final now = debugNow();
+    return window != null && window.contains(now) ? window.endAfter(now) : null;
+  }
+
+  /// Every service, blocked or not: the engine may hold the rules of an
+  /// earlier run of the app, or of the settings a backup has just replaced.
+  void _applyAllServices() {
+    if (_settingsRead) blockableServices.forEach(_applyService);
+  }
+
+  /// After a change to the user's own lists, which may share a name with a
+  /// blocked service. That can change how an open service closes, which the
+  /// tunnel service has to know at once: the app may be closed next.
+  void _applyChosenServices() {
+    chosenServices.forEach(_applyService);
+    unawaited(_saveTimeWindows());
+  }
+
+  /// Make the engine hold what it should for one service, whatever it held.
+  /// The service stays blocked in its allowed time too, with an allow on top
+  /// that runs out by itself, so it closes on time whatever happens to the
+  /// app.
+  void _applyService(BlockableService service) {
+    final blocked = _serviceRules.containsKey(service.id);
+    final until = _openUntil(service);
+    _openWithoutEnd.remove(service.id);
+    if (until == null) {
+      _openServices.remove(service.id);
+    } else {
+      _openServices[service.id] = until;
+    }
+
+    for (final domain in service.domains) {
+      final hasOwnBlock = _blacklist
+          .any((rule) => _isUnder(rule, domain) || _isUnder(domain, rule));
+      final openWithoutEnd = until != null && hasOwnBlock;
+      if (openWithoutEnd) _openWithoutEnd.add(service.id);
+      if (blocked && !openWithoutEnd) {
+        AegisBridge.addBlacklist(domain);
+      } else if (!_blacklist.contains(domain)) {
+        AegisBridge.removeBlacklist(domain);
+      }
+      _applyAllow(domain, serviceUntil: openWithoutEnd ? null : until);
+    }
+
+    for (final domain in service.keepOpen) {
+      if (blocked && !_blacklist.any((rule) => _isUnder(domain, rule))) {
+        AegisBridge.addWhitelist(domain);
+      } else {
+        _applyAllow(domain);
+      }
+    }
+  }
+
+  /// Allow [domain] as the user's lists and a service's allowed time say, and
+  /// not otherwise.
+  void _applyAllow(String domain, {DateTime? serviceUntil}) {
+    if (_whitelist.contains(domain)) {
+      AegisBridge.addWhitelist(domain);
+      return;
+    }
+    final own = temporaryAllowUntil(domain);
+    final until = own == null || (serviceUntil?.isAfter(own) ?? false)
+        ? serviceUntil
+        : own;
+    AegisBridge.removeWhitelist(domain);
+    if (until != null) AegisBridge.addWhitelistUntil(domain, until);
+  }
+
+  static bool _isUnder(String domain, String zone) =>
+      domain == zone || domain.endsWith('.$zone');
+
+  /// See [prefTimeWindows].
+  Future<void> _saveTimeWindows() async {
+    final windows = {
+      if (_scheduleEnabled && !_quietHours.isEmpty)
+        '${_quietHours.encode()}:${scheduleEnforcing ? 1 : 0}',
+      for (final MapEntry(key: id, value: window) in _serviceRules.entries)
+        if (window != null) '${window.encode()}:${_appliedState(id)}',
+    }.join(',');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(prefTimeWindows) == windows) return;
+      await prefs.setString(prefTimeWindows, windows);
+    } catch (_) {}
+  }
+
+  int _appliedState(String serviceId) {
+    if (_openWithoutEnd.contains(serviceId)) return 1;
+    final until = _openServices[serviceId];
+    return until == null ? 0 : until.millisecondsSinceEpoch ~/ 1000;
   }
 
   Future<void> _tunnelRebuild = Future.value();
@@ -1477,25 +1712,19 @@ class VpnProvider extends ChangeNotifier {
     } catch (_) {}
 
     await _evaluateSchedule();
+    await _saveTimeWindows();
     notifyListeners();
   }
 
   /// True when `now` falls inside the quiet-hours window.
-  bool isWithinQuietHours(DateTime now) {
-    final minutes = now.hour * 60 + now.minute;
-    if (_quietHoursStart == _quietHoursEnd) return false;
-    if (_quietHoursStart < _quietHoursEnd) {
-      return minutes >= _quietHoursStart && minutes < _quietHoursEnd;
-    }
-    // Overnight window, e.g. 22:00 -> 06:00.
-    return minutes >= _quietHoursStart || minutes < _quietHoursEnd;
-  }
+  bool isWithinQuietHours(DateTime now) => _quietHours.contains(now);
+
+  DailyWindow get _quietHours => DailyWindow(_quietHoursStart, _quietHoursEnd);
 
   /// Force the Adult category on inside the window and hand the user's own
   /// setting back when the window ends.
   Future<void> _evaluateSchedule() async {
-    final shouldEnforce =
-        _scheduleEnabled && isWithinQuietHours(DateTime.now());
+    final shouldEnforce = _scheduleEnabled && isWithinQuietHours(debugNow());
 
     if (shouldEnforce && _blockAdultBeforeSchedule == null) {
       _blockAdultBeforeSchedule = _blockAdult;
@@ -1535,7 +1764,7 @@ class VpnProvider extends ChangeNotifier {
     _scheduleTimer?.cancel();
     _scheduleTimer = Timer.periodic(const Duration(minutes: 1), (_) async {
       await _ready;
-      await _evaluateSchedule();
+      await followClock();
     });
   }
 
