@@ -6,6 +6,11 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.17.0] — 2026-12-25
+
+Block a whole service, such as TikTok or YouTube, and allow it for one time of
+day.
+
 ### Added
 
 - **Block a whole service, with an allowed time.** In Settings, choose TikTok,
