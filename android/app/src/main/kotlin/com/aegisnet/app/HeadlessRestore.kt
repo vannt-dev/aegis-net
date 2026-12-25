@@ -20,10 +20,14 @@ import io.flutter.plugin.common.MethodChannel
  *
  * This runs the Dart start-up (`restoreWithoutUi` in main.dart) in a Flutter
  * engine with no screen, and destroys that engine once Dart reports back.
+ *
+ * [followClock] runs `followClockWithoutUi` the same way when a time-based
+ * rule starts or ends with the app closed (see [TimeWindows]).
  */
 object HeadlessRestore {
     private const val TAG = "AegisHeadless"
-    private const val ENTRYPOINT = "restoreWithoutUi"
+    private const val RESTORE = "restoreWithoutUi"
+    private const val FOLLOW_CLOCK = "followClockWithoutUi"
     private const val DONE_CHANNEL = "com.aegisnet/headless"
     private const val VPN_CHANNEL = "com.aegisnet/vpn"
 
@@ -37,6 +41,11 @@ object HeadlessRestore {
     var uiEngineAlive = false
 
     private var engine: FlutterEngine? = null
+
+    /// The entrypoint [engine] runs, and a restore asked for while it was
+    /// only following the clock, which must not be lost.
+    private var running: String? = null
+    private var restoreWaiting: Context? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val giveUp = Runnable {
         Log.w(TAG, "Restore did not report back; shutting it down")
@@ -44,12 +53,22 @@ object HeadlessRestore {
     }
 
     /// Restore unless the app's screen is up or a restore is already running.
-    fun startIfNoUi(context: Context) {
+    fun startIfNoUi(context: Context) = run(context, RESTORE)
+
+    /// Apply the time-based rules, unless the app's screen is up or a restore
+    /// is running: both do so themselves.
+    fun followClock(context: Context) = run(context, FOLLOW_CLOCK)
+
+    private fun run(context: Context, entrypoint: String) {
         val app = context.applicationContext
         mainHandler.post {
-            if (uiEngineAlive || engine != null) return@post
+            if (uiEngineAlive) return@post
+            if (engine != null) {
+                if (entrypoint == RESTORE && running == FOLLOW_CLOCK) restoreWaiting = app
+                return@post
+            }
             try {
-                start(app)
+                start(app, entrypoint)
             } catch (e: Exception) {
                 Log.e(TAG, "Could not restore the engine without the app", e)
                 shutDown()
@@ -57,13 +76,14 @@ object HeadlessRestore {
         }
     }
 
-    private fun start(app: Context) {
+    private fun start(app: Context, entrypoint: String) {
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(app)
         loader.ensureInitializationComplete(app, null)
 
         val headless = FlutterEngine(app)
         engine = headless
+        running = entrypoint
         val messenger = headless.dartExecutor.binaryMessenger
 
         // The part of MainActivity's channel the start-up needs. The rest
@@ -91,9 +111,9 @@ object HeadlessRestore {
         }
 
         mainHandler.postDelayed(giveUp, GIVE_UP_MS)
-        Log.i(TAG, "Restoring saved settings and lists without the app")
+        Log.i(TAG, "Running $entrypoint without the app")
         headless.dartExecutor.executeDartEntrypoint(
-            DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRYPOINT),
+            DartExecutor.DartEntrypoint(loader.findAppBundlePath(), entrypoint),
         )
     }
 
@@ -102,7 +122,12 @@ object HeadlessRestore {
         val headless = engine ?: return
         engine = null
         headless.destroy()
-        Log.i(TAG, "Restore finished")
+        Log.i(TAG, "$running finished")
+        running = null
+        restoreWaiting?.let {
+            restoreWaiting = null
+            startIfNoUi(it)
+        }
     }
 }
 

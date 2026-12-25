@@ -46,6 +46,8 @@ void main() {
         contains('Permission is hereby granted, free of charge'));
     expect(textOf('webpki-roots'),
         contains('Community Data License Agreement - Permissive'));
+    expect(textOf('v2fly/domain-list-community'),
+        contains('Copyright (c) 2018-2019 V2Ray'));
     // The last block ends where the file does.
     expect(textOf('zeroize'), contains('WARRANTIES OF MERCHANTABILITY'));
   });

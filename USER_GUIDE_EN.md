@@ -24,6 +24,7 @@
 11. [Home-Screen Widget (Android)](#11-home-screen-widget-android)
 12. [Networks to Protect (Android)](#12-networks-to-protect-android)
 13. [Automation Apps (Android)](#13-automation-apps-android)
+14. [Blocking Services](#14-blocking-services)
 
 ---
 
@@ -157,3 +158,15 @@ So that someone else holding the phone cannot turn protection off or loosen the 
 * Error codes: `automation_disabled` (the setting is off), `sender_unknown` (Android did not say who sent it, and there is no `sender` extra or the command needs an identified app), `sender_not_allowed` (the sending app is not on the list), `unknown_action`, `missing_minutes`, `invalid_minutes`, `minutes_out_of_range`, `vpn_consent_missing` (open AegisNet once and approve the VPN), `not_running` (a pause needs protection on), `app_locked` (with the app lock on, only "on" and the status are accepted), `start_refused` (Android did not let protection start from the background; open AegisNet).
 * Turning protection on takes a moment: `ok` means the command was taken. Ask for `GET_STATUS` a few seconds later to see `protected`.
 * The settings card has the same list under **Intent reference**, with a **Copy** button.
+
+---
+
+## 14. Blocking Services
+* In **Settings**, find **Block services** and tap **CHOOSE SERVICES**. Turn on a service (TikTok, YouTube, Instagram / Threads, Snapchat, X, Discord, Reddit, Twitch, Netflix or Roblox) to block it in its app and in the browser, for everyone using the device.
+* A blocked service is blocked all day. Tap **Add an allowed time** and pick a start and an end to allow it every day at that time, for example from 17:00 to 19:00. The time may run past midnight. **Remove the allowed time** blocks it all day again.
+* The allowed time starts and ends by itself while protection is on, also with AegisNet closed. It can start up to a minute late.
+* With the app lock on, unblocking a service, adding an allowed time or making it longer asks for the PIN.
+* Your own lists win: a domain on your allow list stays open, and one on your block list stays blocked during the allowed time.
+* **What it cannot do:** an app that uses its own encrypted DNS or fixed addresses can get around it, and so can apps and networks you left out and a Private DNS provider set in Android. A video, game or chat that is already open can go on for a while. The times follow the device's clock.
+* Blocking YouTube also stops its videos inside other sites and apps; signing in to Google keeps working. Signing in elsewhere with an account of a blocked service stops working. During its allowed time, the filter lists do not apply to a service's own addresses.
+* Facebook and Telegram are not on the list: blocking Facebook's names would break **Log in with Facebook** in other apps, and Telegram connects to fixed addresses.
