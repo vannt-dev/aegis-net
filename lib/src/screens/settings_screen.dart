@@ -9,6 +9,7 @@ import '../services/dns_benchmark_service.dart';
 import '../services/config_sync_service.dart';
 import '../services/ios_doh_profile_service.dart';
 import '../i18n/app_strings.dart';
+import 'adult_list_notice.dart';
 import 'app_lock_screen.dart';
 import 'automation_card.dart';
 import 'network_rule_card.dart';
@@ -756,6 +757,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ],
                   ),
+                  const AdultListNotice(),
                 ],
               ],
             ),

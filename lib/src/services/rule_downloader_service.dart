@@ -95,7 +95,25 @@ class ImportOutcome {
   });
 }
 
+/// Whether a category has a list to block with, as told by
+/// [RuleDownloaderService.categoryListState].
+enum CategoryListState {
+  /// Every list of the category is switched off.
+  off,
+
+  /// One is switched on but not in use yet: it was never downloaded, or not
+  /// synced since it was switched on.
+  missing,
+
+  /// One is switched on and in use.
+  inUse,
+}
+
 class RuleDownloaderService {
+  /// The category quiet hours switch on, and the preset list behind it.
+  static const int adultCategory = 3;
+  static const String adultListId = 'stevenblack_porn';
+
   static final List<FilterSource> defaultSources = [
     FilterSource(
       id: 'adguard_dns',
@@ -194,10 +212,51 @@ class RuleDownloaderService {
   static Directory? _cacheDir;
 
   @visibleForTesting
-  static set cacheDirForTest(Directory? dir) => _cacheDir = dir;
+  static set cacheDirForTest(Directory? dir) {
+    _cacheDir = dir;
+    // As in a new process: nothing loaded, and no work left from a test
+    // whose clock has stopped.
+    _inUse = null;
+    _listWork = Future<void>.value();
+  }
 
   /// Whether lists are kept on this platform (see [initCache]).
   static bool get keepsLists => _cacheDir != null;
+
+  /// Goes up when a list may have been switched, downloaded, loaded or
+  /// removed, for screens that say what the lists do.
+  static final ValueNotifier<int> listsChanged = ValueNotifier(0);
+
+  /// Ids of the lists this process last gave the engine; null before the
+  /// first time, when the saved copies are the best answer there is.
+  static Set<String>? _inUse;
+
+  /// Whether [categoryId] has a list to block with. Reads the sources as they
+  /// are in memory (see [loadSources]).
+  static Future<CategoryListState> categoryListState(int categoryId) async {
+    final enabled = [
+      for (final source in allSources)
+        if (source.categoryId == categoryId && source.isEnabled) source.id,
+    ];
+    if (enabled.isEmpty) return CategoryListState.off;
+    // Where no copy is kept, the lists of an earlier run cannot be told.
+    if (_cacheDir == null) return CategoryListState.inUse;
+    for (final id in enabled) {
+      if (_inUse?.contains(id) ?? true) {
+        if ((await _cacheFile(id)!.stat()).size > 0) {
+          return CategoryListState.inUse;
+        }
+      }
+    }
+    return CategoryListState.missing;
+  }
+
+  static Future<int> _putInUse(
+      List<({String content, int categoryId, String listId})> lists) async {
+    final loaded = await AegisBridge.replaceDownloadedRules(lists);
+    _inUse = {for (final list in lists) list.listId};
+    return loaded;
+  }
 
   /// When the last sync that downloaded at least one list finished, in ms
   /// since the epoch.
@@ -215,7 +274,7 @@ class RuleDownloaderService {
   static Future<T> _oneAtATime<T>(Future<T> Function() work) {
     final run = _listWork.then((_) => work());
     _listWork = run.then((_) {}, onError: (_) {});
-    return run;
+    return run.whenComplete(() => listsChanged.value++);
   }
 
   /// Downloads a list's text, or null when it could not be fetched.
@@ -312,7 +371,7 @@ class RuleDownloaderService {
       ));
     }
     if (saved.isEmpty && !evenIfNoneSaved) return 0;
-    return AegisBridge.replaceDownloadedRules(saved);
+    return _putInUse(saved);
   }
 
   /// Whether the lists should be downloaded again: never synced, last synced
@@ -432,6 +491,7 @@ class RuleDownloaderService {
         listId: source.id,
       ),
     );
+    _inUse?.add(source.id);
     return ImportOutcome(
       status: ImportStatus.added,
       parsed: parsed,
@@ -475,7 +535,9 @@ class RuleDownloaderService {
       return false;
     }
 
-    return _saveCustomSources();
+    final saved = await _saveCustomSources();
+    listsChanged.value++;
+    return saved;
   }
 
   /// Re-apply persisted on/off state to every known source.
@@ -507,6 +569,7 @@ class RuleDownloaderService {
   static Future<void> loadSources() async {
     await loadCustomSources();
     await _applyDisabledState();
+    listsChanged.value++;
   }
 
   static Future<bool> _saveCustomSources() async {
@@ -591,7 +654,7 @@ class RuleDownloaderService {
       }
     }
 
-    final totalLoaded = await AegisBridge.replaceDownloadedRules(lists);
+    final totalLoaded = await _putInUse(lists);
 
     await _publishToSharedContainer(byCategory);
     // Offline, every download fails: leave the sync due so the next start

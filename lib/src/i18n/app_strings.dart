@@ -314,6 +314,15 @@ class AppStrings {
       'settings_schedule_title': 'Scheduled Parental Controls',
       'settings_schedule_desc':
           'Enforces Adult content filtering from %1 to %2, then restores your own setting.',
+      'quiet_list_off':
+          'This schedule has nothing to block with yet: the list “%s” is switched off.',
+      'quiet_list_missing':
+          'This schedule has nothing to block with yet: the list “%s” has not been synced.',
+      'quiet_list_turn_on': 'Switch on and download',
+      'quiet_list_download': 'Download now',
+      'quiet_list_working': 'Downloading the lists…',
+      'quiet_list_failed':
+          'The list could not be downloaded. Check the connection and try again.',
       'services_title': 'Block services',
       'services_desc':
           'Block a whole service, in its app and in the browser, for everyone using this device. You can give each one a time of day when it is allowed.',
@@ -676,6 +685,14 @@ class AppStrings {
       'settings_schedule_title': 'Hẹn Giờ Kiểm Soát Trẻ Em',
       'settings_schedule_desc':
           'Bật lọc nội dung người lớn từ %1 đến %2, sau đó trả lại thiết lập của bạn.',
+      'quiet_list_off': 'Lịch này chưa chặn được gì: danh sách “%s” đang tắt.',
+      'quiet_list_missing':
+          'Lịch này chưa chặn được gì: danh sách “%s” chưa được đồng bộ.',
+      'quiet_list_turn_on': 'Bật và tải về',
+      'quiet_list_download': 'Tải về ngay',
+      'quiet_list_working': 'Đang tải các danh sách…',
+      'quiet_list_failed':
+          'Không tải được danh sách. Hãy kiểm tra kết nối mạng rồi thử lại.',
       'services_title': 'Chặn dịch vụ',
       'services_desc':
           'Chặn cả một dịch vụ, trong ứng dụng lẫn trình duyệt, cho mọi người dùng thiết bị này. Mỗi dịch vụ có thể có một khung giờ được phép trong ngày.',
@@ -1020,6 +1037,13 @@ class AppStrings {
       'settings_applying': '적용 중…',
       'settings_schedule_title': '예약된 자녀 보호',
       'settings_schedule_desc': '%1부터 %2까지 성인 콘텐츠 필터를 적용한 뒤 원래 설정으로 되돌립니다.',
+      'quiet_list_off': '이 일정으로는 아직 아무것도 차단되지 않습니다. “%s” 목록이 꺼져 있습니다.',
+      'quiet_list_missing':
+          '이 일정으로는 아직 아무것도 차단되지 않습니다. “%s” 목록이 아직 동기화되지 않았습니다.',
+      'quiet_list_turn_on': '켜고 내려받기',
+      'quiet_list_download': '지금 내려받기',
+      'quiet_list_working': '목록을 내려받는 중…',
+      'quiet_list_failed': '목록을 내려받지 못했습니다. 연결을 확인하고 다시 시도하세요.',
       'services_title': '서비스 차단',
       'services_desc':
           '이 기기를 쓰는 모든 사람에게 앱과 브라우저에서 서비스 전체를 차단합니다. 서비스마다 하루 중 허용 시간을 정할 수 있습니다.',
@@ -1356,6 +1380,12 @@ class AppStrings {
       'settings_applying': '適用中…',
       'settings_schedule_title': 'ペアレンタルコントロールのスケジュール',
       'settings_schedule_desc': '%1から%2まで成人向けコンテンツをフィルタし、その後元の設定に戻します。',
+      'quiet_list_off': 'このスケジュールではまだ何もブロックされません。リスト「%s」がオフです。',
+      'quiet_list_missing': 'このスケジュールではまだ何もブロックされません。リスト「%s」がまだ同期されていません。',
+      'quiet_list_turn_on': 'オンにしてダウンロード',
+      'quiet_list_download': '今すぐダウンロード',
+      'quiet_list_working': 'リストをダウンロード中…',
+      'quiet_list_failed': 'リストをダウンロードできませんでした。接続を確認してもう一度お試しください。',
       'services_title': 'サービスをブロック',
       'services_desc':
           'この端末を使う全員に対し、アプリとブラウザの両方でサービス全体をブロックします。サービスごとに、1日のうち許可する時間帯を設定できます。',
