@@ -441,13 +441,39 @@ class AegisBridge {
     }
   }
 
+  /// Put [lists] in the place of every filter list loaded before; with none,
+  /// only the engine's built-in seeds are left. The user's allow/deny lists
+  /// and host overrides survive. Returns the number of rules loaded.
+  ///
+  /// Names on the old lists stay blocked until the new ones are ready.
+  /// Reading them takes seconds, and clearing the engine first let everything
+  /// through for that long, at every start of the app and every sync.
+  static Future<int> replaceDownloadedRules(
+      List<({String content, int categoryId, String listId})> lists) async {
+    if (_useNativeFfi) {
+      try {
+        final count =
+            await AegisNativeBindings.replaceDownloadedRulesInBackground(lists);
+        if (count != null) return count;
+      } catch (e) {
+        debugPrint('[AegisBridge] could not replace the lists at once: $e');
+      }
+      // An engine that predates the call: clear and load, with the gap.
+    }
+    clearDownloadedRules();
+    var total = 0;
+    for (final (:content, :categoryId, :listId) in lists) {
+      total += _useNativeFfi
+          ? await loadRulesTextInBackground(content,
+              categoryId: categoryId, listId: listId)
+          : loadRulesText(content, categoryId: categoryId, listId: listId);
+    }
+    return total;
+  }
+
   /// Drop every rule that came from a downloaded filter list, restoring the
   /// engine's built-in seeds. The user's allow/deny lists and host overrides
-  /// survive.
-  ///
-  /// Call before re-loading the lists during a sync: loading only ever
-  /// inserts, so without this a blocklist the user unsubscribed from keeps
-  /// blocking for the life of the process.
+  /// survive. To load lists again, use [replaceDownloadedRules].
   static void clearDownloadedRules() {
     if (_useNativeFfi) {
       AegisNativeBindings.clearDownloadedRules();

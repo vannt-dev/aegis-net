@@ -206,10 +206,10 @@ class RuleDownloaderService {
   /// Lists older than this are downloaded again at start.
   static const Duration syncEvery = Duration(hours: 24);
 
-  /// The work that clears and fills the engine's lists, one piece at a time:
-  /// a sync waits on the network between clearing and loading, and a list is
-  /// read off the main isolate, so two of them would otherwise interleave and
-  /// leave the rules of a copy already replaced.
+  /// The work that fills the engine's lists, one piece at a time: a sync waits
+  /// on the network before loading, and a list is read off the main isolate,
+  /// so two of them would otherwise interleave and leave the rules of a copy
+  /// already replaced.
   static Future<void> _listWork = Future<void>.value();
 
   static Future<T> _oneAtATime<T>(Future<T> Function() work) {
@@ -295,28 +295,24 @@ class RuleDownloaderService {
   /// screen may still hold the rules of an earlier sync).
   static Future<int> loadCachedFilters() => _oneAtATime(_loadCachedFiltersNow);
 
-  static Future<int> _loadCachedFiltersNow() async {
+  static Future<int> _loadCachedFiltersNow(
+      {bool evenIfNoneSaved = false}) async {
     await loadSources();
     if (_cacheDir == null) return 0;
 
-    final saved = <FilterSource, String>{};
+    final saved = <({String content, int categoryId, String listId})>[];
     for (final source in allSources) {
       if (!source.isEnabled) continue;
       final content = await _readCache(source.id);
-      if (content != null) saved[source] = content;
-    }
-    if (saved.isEmpty) return 0;
-
-    AegisBridge.clearDownloadedRules();
-    var total = 0;
-    for (final MapEntry(key: source, value: content) in saved.entries) {
-      total += await AegisBridge.loadRulesTextInBackground(
-        content,
+      if (content == null) continue;
+      saved.add((
+        content: content,
         categoryId: source.categoryId,
         listId: source.id,
-      );
+      ));
     }
-    return total;
+    if (saved.isEmpty && !evenIfNoneSaved) return 0;
+    return AegisBridge.replaceDownloadedRules(saved);
   }
 
   /// Whether the lists should be downloaded again: never synced, last synced
@@ -449,12 +445,9 @@ class RuleDownloaderService {
   static Future<void> removeImported(String id) async {
     await removeCustomSource(id);
     await _pruneCache();
-    // Cleared first: with no saved list left, reloading leaves the engine
-    // as it is, and the removed rules would stay until the next start.
-    await _oneAtATime(() {
-      AegisBridge.clearDownloadedRules();
-      return _loadCachedFiltersNow();
-    });
+    // Also with no saved list left: the removed rules would otherwise stay
+    // until the next start.
+    await _oneAtATime(() => _loadCachedFiltersNow(evenIfNoneSaved: true));
   }
 
   /// The file name without its folder or a text extension, as a list name.
@@ -559,12 +552,9 @@ class RuleDownloaderService {
   static Future<int> _syncAllFiltersNow() async {
     await loadSources();
 
-    // Loading a list only inserts, so a source the user switched off would
-    // keep blocking until the process restarted. Start from the built-in
-    // seeds each sync; the user's own lists are not touched.
-    AegisBridge.clearDownloadedRules();
-
-    int totalLoaded = 0;
+    // Loaded together once every download is over: until then the engine
+    // keeps filtering with the lists it has.
+    final lists = <({String content, int categoryId, String listId})>[];
     // Category id -> concatenated list text, kept so the iOS tunnel extension
     // can reload the same rules in its own process.
     final byCategory = <int, StringBuffer>{};
@@ -589,18 +579,19 @@ class RuleDownloaderService {
           // left the Trackers, Malware and Adult switches with nothing but
           // seed rules behind them; `categoryId` was only ever reaching the
           // per-category files written for the iOS extension below.
-          final count = await AegisBridge.loadRulesTextInBackground(
-            content,
+          lists.add((
+            content: content,
             categoryId: source.categoryId,
             listId: source.id,
-          );
-          totalLoaded += count;
+          ));
           (byCategory[source.categoryId] ??= StringBuffer())
             ..writeln(content)
             ..writeln();
         }
       }
     }
+
+    final totalLoaded = await AegisBridge.replaceDownloadedRules(lists);
 
     await _publishToSharedContainer(byCategory);
     // Offline, every download fails: leave the sync due so the next start

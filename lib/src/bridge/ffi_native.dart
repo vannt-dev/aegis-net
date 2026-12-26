@@ -59,6 +59,11 @@ typedef AegisLoadRulesFromListC = Uint32 Function(
 typedef AegisLoadRulesFromListDart = int Function(
     Pointer<Utf8> rulesText, int categoryId, Pointer<Utf8> listKey);
 
+typedef AegisReplaceRulesC = Uint32 Function(Pointer<Pointer<Utf8>> texts,
+    Pointer<Int32> categoryIds, Pointer<Pointer<Utf8>> listKeys, Size count);
+typedef AegisReplaceRulesDart = int Function(Pointer<Pointer<Utf8>> texts,
+    Pointer<Int32> categoryIds, Pointer<Pointer<Utf8>> listKeys, int count);
+
 typedef AegisExplainC = Pointer<Utf8> Function(Pointer<Utf8> domain);
 typedef AegisExplainDart = Pointer<Utf8> Function(Pointer<Utf8> domain);
 
@@ -117,6 +122,7 @@ class AegisNativeBindings {
   // the public repository uses the engine of the last release, which may not
   // have them yet, and one missing call must not cost the whole engine.
   static AegisLoadRulesFromListDart? _loadRulesFromList;
+  static AegisReplaceRulesDart? _replaceDownloadedRules;
   static AegisExplainDart? _explainDomain;
   static AegisSetFlagDart? _setCnameUncloaking;
   static AegisSetFlagDart? _setBlockIdnDomains;
@@ -217,6 +223,9 @@ class AegisNativeBindings {
         _loadRulesFromList = _optional(() => _lib!.lookupFunction<
             AegisLoadRulesFromListC,
             AegisLoadRulesFromListDart>('aegis_load_rules_from_list'));
+        _replaceDownloadedRules = _optional(() => _lib!
+            .lookupFunction<AegisReplaceRulesC, AegisReplaceRulesDart>(
+                'aegis_replace_downloaded_rules'));
         _explainDomain = _optional(() => _lib!
             .lookupFunction<AegisExplainC, AegisExplainDart>(
                 'aegis_explain_domain_json'));
@@ -291,6 +300,37 @@ class AegisNativeBindings {
         if (count != null) return count;
       }
       return loadRules(rulesText, categoryId);
+    });
+  }
+
+  /// Puts [lists] in the place of every filter list loaded before, on a
+  /// background isolate. The engine filters with the old ones until the new
+  /// ones are read, then changes over at once. Returns the number of rules,
+  /// or null when the engine is not loaded or predates that call.
+  static Future<int?> replaceDownloadedRulesInBackground(
+      List<({String content, int categoryId, String listId})> lists) async {
+    if (!_isLoaded || _replaceDownloadedRules == null) return null;
+    return Isolate.run(() {
+      if (!initNativeLibrary()) return null;
+      return _replaceRules(lists);
+    });
+  }
+
+  static int? _replaceRules(
+      List<({String content, int categoryId, String listId})> lists) {
+    final replace = _replaceDownloadedRules;
+    if (replace == null) return null;
+    if (lists.isEmpty) return replace(nullptr, nullptr, nullptr, 0);
+    return using((arena) {
+      final texts = arena<Pointer<Utf8>>(lists.length);
+      final categoryIds = arena<Int32>(lists.length);
+      final listKeys = arena<Pointer<Utf8>>(lists.length);
+      for (final (i, list) in lists.indexed) {
+        texts[i] = list.content.toNativeUtf8(allocator: arena);
+        categoryIds[i] = list.categoryId;
+        listKeys[i] = list.listId.toNativeUtf8(allocator: arena);
+      }
+      return replace(texts, categoryIds, listKeys, lists.length);
     });
   }
 
