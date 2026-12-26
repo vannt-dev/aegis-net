@@ -15,6 +15,11 @@ verified native pipeline on Android.
   are ready and changes over at once. Lookups no longer wait on the reading
   either. Not on iOS, whose filter runs in a separate extension without the
   memory for two copies of the rules.
+- **Scheduled parental controls now say when they have nothing to block with.**
+  They switch the Adult filter on, which works from a list that is off until
+  someone switches it on and syncs. Settings said nothing about that, so the
+  schedule looked set and blocked nothing. The card now names the list and
+  switches it on and downloads it with one tap.
 
 ## [1.17.0] — 2026-12-25
 
