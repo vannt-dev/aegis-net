@@ -6,6 +6,11 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.17.1] — 2026-12-26
+
+Filtering no longer lapses while the lists are loaded again, and scheduled
+parental controls say when they have nothing to block with.
+
 ### Fixed
 
 - **Listed names got through for some seconds while the lists were loaded
