@@ -138,13 +138,53 @@ void main() {
     expect(saved(), isFalse);
   });
 
+  test('names stay blocked while a sync downloads the lists', () async {
+    // The engine used to be cleared before the first download, so for as long
+    // as the network took, names only a list blocks got through: once a day,
+    // and whenever someone tapped Sync.
+    await RuleDownloaderService.syncAllFilters();
+    served[urlOf('urlhaus')] = 'malware-new.example\n';
+
+    final network = Completer<void>();
+    final asked = <String>[];
+    RuleDownloaderService.fetcher = (url) async {
+      asked.add(url);
+      // The first list is there at once; the others keep the sync waiting.
+      if (asked.length > 1) await network.future;
+      return served[url];
+    };
+    final sync = RuleDownloaderService.syncAllFilters();
+    while (asked.length < 2) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    expect(AegisBridge.isDomainBlocked('malware-only.example'), isTrue);
+    expect(AegisBridge.isDomainBlocked('ads-only-in-adguard.example'), isTrue);
+
+    network.complete();
+    await sync;
+    expect(AegisBridge.isDomainBlocked('malware-new.example'), isTrue);
+    expect(AegisBridge.isDomainBlocked('malware-only.example'), isFalse);
+    expect(AegisBridge.isDomainBlocked('ads-only-in-adguard.example'), isTrue);
+  });
+
+  test('a list switched off stops blocking when the app is opened again',
+      () async {
+    // The tunnel keeps the engine alive with the app closed, so the rules of
+    // the list are still in it.
+    await RuleDownloaderService.syncAllFilters();
+    await RuleDownloaderService.setSourceEnabled('urlhaus', false);
+    await RuleDownloaderService.loadCachedFilters();
+    expect(AegisBridge.isDomainBlocked('malware-only.example'), isFalse);
+    expect(AegisBridge.isDomainBlocked('ads-only-in-adguard.example'), isTrue);
+  });
+
   test('a sync and a reload of the saved lists do not run into each other',
       () async {
     await RuleDownloaderService.syncAllFilters();
     served[urlOf('urlhaus')] = 'malware-new.example\n';
 
-    // The sync waits on the network after clearing the engine; the saved
-    // lists are reloaded meanwhile, as removing an imported list does.
+    // The sync waits on the network; the saved lists are reloaded meanwhile,
+    // as removing an imported list does.
     final network = Completer<void>();
     RuleDownloaderService.fetcher = (url) async {
       await network.future;

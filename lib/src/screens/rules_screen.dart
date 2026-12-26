@@ -32,13 +32,18 @@ class _RulesScreenState extends State<RulesScreen>
     _tabController = TabController(length: 3, vsync: this);
     // Sources and their on/off state live in storage, not in the widget, so
     // the list starts out showing only the built-in presets until this lands.
-    RuleDownloaderService.loadSources().then((_) {
-      if (mounted) setState(() {});
-    });
+    // Settings can switch a list on too, while this screen stays built.
+    RuleDownloaderService.listsChanged.addListener(_onListsChanged);
+    RuleDownloaderService.loadSources();
+  }
+
+  void _onListsChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    RuleDownloaderService.listsChanged.removeListener(_onListsChanged);
     _tabController.dispose();
     _domainInputController.dispose();
     _customHostDomainController.dispose();

@@ -6,6 +6,26 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.17.1] — 2026-12-26
+
+Filtering no longer lapses while the lists are loaded again, and scheduled
+parental controls say when they have nothing to block with.
+
+### Fixed
+
+- **Listed names got through for some seconds while the lists were loaded
+  again.** That happened at every opening of the app, at the daily sync and on
+  a tap on Sync: the old rules were dropped first, and the new ones took
+  seconds to read. The filter now keeps the rules it has until the new ones
+  are ready and changes over at once. Lookups no longer wait on the reading
+  either. Not on iOS, whose filter runs in a separate extension without the
+  memory for two copies of the rules.
+- **Scheduled parental controls now say when they have nothing to block with.**
+  They switch the Adult filter on, which works from a list that is off until
+  someone switches it on and syncs. Settings said nothing about that, so the
+  schedule looked set and blocked nothing. The card now names the list and
+  switches it on and downloads it with one tap.
+
 ## [1.17.0] — 2026-12-25
 
 Block a whole service, such as TikTok or YouTube, and allow it for one time of

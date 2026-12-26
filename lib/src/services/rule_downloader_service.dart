@@ -95,7 +95,25 @@ class ImportOutcome {
   });
 }
 
+/// Whether a category has a list to block with, as told by
+/// [RuleDownloaderService.categoryListState].
+enum CategoryListState {
+  /// Every list of the category is switched off.
+  off,
+
+  /// One is switched on but not in use yet: it was never downloaded, or not
+  /// synced since it was switched on.
+  missing,
+
+  /// One is switched on and in use.
+  inUse,
+}
+
 class RuleDownloaderService {
+  /// The category quiet hours switch on, and the preset list behind it.
+  static const int adultCategory = 3;
+  static const String adultListId = 'stevenblack_porn';
+
   static final List<FilterSource> defaultSources = [
     FilterSource(
       id: 'adguard_dns',
@@ -194,10 +212,51 @@ class RuleDownloaderService {
   static Directory? _cacheDir;
 
   @visibleForTesting
-  static set cacheDirForTest(Directory? dir) => _cacheDir = dir;
+  static set cacheDirForTest(Directory? dir) {
+    _cacheDir = dir;
+    // As in a new process: nothing loaded, and no work left from a test
+    // whose clock has stopped.
+    _inUse = null;
+    _listWork = Future<void>.value();
+  }
 
   /// Whether lists are kept on this platform (see [initCache]).
   static bool get keepsLists => _cacheDir != null;
+
+  /// Goes up when a list may have been switched, downloaded, loaded or
+  /// removed, for screens that say what the lists do.
+  static final ValueNotifier<int> listsChanged = ValueNotifier(0);
+
+  /// Ids of the lists this process last gave the engine; null before the
+  /// first time, when the saved copies are the best answer there is.
+  static Set<String>? _inUse;
+
+  /// Whether [categoryId] has a list to block with. Reads the sources as they
+  /// are in memory (see [loadSources]).
+  static Future<CategoryListState> categoryListState(int categoryId) async {
+    final enabled = [
+      for (final source in allSources)
+        if (source.categoryId == categoryId && source.isEnabled) source.id,
+    ];
+    if (enabled.isEmpty) return CategoryListState.off;
+    // Where no copy is kept, the lists of an earlier run cannot be told.
+    if (_cacheDir == null) return CategoryListState.inUse;
+    for (final id in enabled) {
+      if (_inUse?.contains(id) ?? true) {
+        if ((await _cacheFile(id)!.stat()).size > 0) {
+          return CategoryListState.inUse;
+        }
+      }
+    }
+    return CategoryListState.missing;
+  }
+
+  static Future<int> _putInUse(
+      List<({String content, int categoryId, String listId})> lists) async {
+    final loaded = await AegisBridge.replaceDownloadedRules(lists);
+    _inUse = {for (final list in lists) list.listId};
+    return loaded;
+  }
 
   /// When the last sync that downloaded at least one list finished, in ms
   /// since the epoch.
@@ -206,16 +265,16 @@ class RuleDownloaderService {
   /// Lists older than this are downloaded again at start.
   static const Duration syncEvery = Duration(hours: 24);
 
-  /// The work that clears and fills the engine's lists, one piece at a time:
-  /// a sync waits on the network between clearing and loading, and a list is
-  /// read off the main isolate, so two of them would otherwise interleave and
-  /// leave the rules of a copy already replaced.
+  /// The work that fills the engine's lists, one piece at a time: a sync waits
+  /// on the network before loading, and a list is read off the main isolate,
+  /// so two of them would otherwise interleave and leave the rules of a copy
+  /// already replaced.
   static Future<void> _listWork = Future<void>.value();
 
   static Future<T> _oneAtATime<T>(Future<T> Function() work) {
     final run = _listWork.then((_) => work());
     _listWork = run.then((_) {}, onError: (_) {});
-    return run;
+    return run.whenComplete(() => listsChanged.value++);
   }
 
   /// Downloads a list's text, or null when it could not be fetched.
@@ -295,28 +354,24 @@ class RuleDownloaderService {
   /// screen may still hold the rules of an earlier sync).
   static Future<int> loadCachedFilters() => _oneAtATime(_loadCachedFiltersNow);
 
-  static Future<int> _loadCachedFiltersNow() async {
+  static Future<int> _loadCachedFiltersNow(
+      {bool evenIfNoneSaved = false}) async {
     await loadSources();
     if (_cacheDir == null) return 0;
 
-    final saved = <FilterSource, String>{};
+    final saved = <({String content, int categoryId, String listId})>[];
     for (final source in allSources) {
       if (!source.isEnabled) continue;
       final content = await _readCache(source.id);
-      if (content != null) saved[source] = content;
-    }
-    if (saved.isEmpty) return 0;
-
-    AegisBridge.clearDownloadedRules();
-    var total = 0;
-    for (final MapEntry(key: source, value: content) in saved.entries) {
-      total += await AegisBridge.loadRulesTextInBackground(
-        content,
+      if (content == null) continue;
+      saved.add((
+        content: content,
         categoryId: source.categoryId,
         listId: source.id,
-      );
+      ));
     }
-    return total;
+    if (saved.isEmpty && !evenIfNoneSaved) return 0;
+    return _putInUse(saved);
   }
 
   /// Whether the lists should be downloaded again: never synced, last synced
@@ -436,6 +491,7 @@ class RuleDownloaderService {
         listId: source.id,
       ),
     );
+    _inUse?.add(source.id);
     return ImportOutcome(
       status: ImportStatus.added,
       parsed: parsed,
@@ -449,12 +505,9 @@ class RuleDownloaderService {
   static Future<void> removeImported(String id) async {
     await removeCustomSource(id);
     await _pruneCache();
-    // Cleared first: with no saved list left, reloading leaves the engine
-    // as it is, and the removed rules would stay until the next start.
-    await _oneAtATime(() {
-      AegisBridge.clearDownloadedRules();
-      return _loadCachedFiltersNow();
-    });
+    // Also with no saved list left: the removed rules would otherwise stay
+    // until the next start.
+    await _oneAtATime(() => _loadCachedFiltersNow(evenIfNoneSaved: true));
   }
 
   /// The file name without its folder or a text extension, as a list name.
@@ -482,7 +535,9 @@ class RuleDownloaderService {
       return false;
     }
 
-    return _saveCustomSources();
+    final saved = await _saveCustomSources();
+    listsChanged.value++;
+    return saved;
   }
 
   /// Re-apply persisted on/off state to every known source.
@@ -514,6 +569,7 @@ class RuleDownloaderService {
   static Future<void> loadSources() async {
     await loadCustomSources();
     await _applyDisabledState();
+    listsChanged.value++;
   }
 
   static Future<bool> _saveCustomSources() async {
@@ -559,12 +615,9 @@ class RuleDownloaderService {
   static Future<int> _syncAllFiltersNow() async {
     await loadSources();
 
-    // Loading a list only inserts, so a source the user switched off would
-    // keep blocking until the process restarted. Start from the built-in
-    // seeds each sync; the user's own lists are not touched.
-    AegisBridge.clearDownloadedRules();
-
-    int totalLoaded = 0;
+    // Loaded together once every download is over: until then the engine
+    // keeps filtering with the lists it has.
+    final lists = <({String content, int categoryId, String listId})>[];
     // Category id -> concatenated list text, kept so the iOS tunnel extension
     // can reload the same rules in its own process.
     final byCategory = <int, StringBuffer>{};
@@ -589,18 +642,19 @@ class RuleDownloaderService {
           // left the Trackers, Malware and Adult switches with nothing but
           // seed rules behind them; `categoryId` was only ever reaching the
           // per-category files written for the iOS extension below.
-          final count = await AegisBridge.loadRulesTextInBackground(
-            content,
+          lists.add((
+            content: content,
             categoryId: source.categoryId,
             listId: source.id,
-          );
-          totalLoaded += count;
+          ));
           (byCategory[source.categoryId] ??= StringBuffer())
             ..writeln(content)
             ..writeln();
         }
       }
     }
+
+    final totalLoaded = await _putInUse(lists);
 
     await _publishToSharedContainer(byCategory);
     // Offline, every download fails: leave the sync due so the next start
