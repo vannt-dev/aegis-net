@@ -13,6 +13,10 @@ class AegisNativeBindings {
   static Future<int?> loadRulesInBackground(
           String rulesText, int categoryId, String? key) async =>
       null;
+  static Future<int?> replaceDownloadedRulesInBackground(
+          List<({String content, int categoryId, String listId})>
+              lists) async =>
+      null;
   static String? explainDomainJson(String domain) => null;
   static void addWhitelist(String domain) {}
   static bool addWhitelistUntil(String domain, int expiresEpochSecs) => false;

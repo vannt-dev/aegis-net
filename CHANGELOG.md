@@ -6,6 +6,16 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Listed names got through for some seconds while the lists were loaded
+  again.** That happened at every opening of the app, at the daily sync and on
+  a tap on Sync: the old rules were dropped first, and the new ones took
+  seconds to read. The filter now keeps the rules it has until the new ones
+  are ready and changes over at once. Lookups no longer wait on the reading
+  either. Not on iOS, whose filter runs in a separate extension without the
+  memory for two copies of the rules.
+
 ## [1.17.0] — 2026-12-25
 
 Block a whole service, such as TikTok or YouTube, and allow it for one time of
