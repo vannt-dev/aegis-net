@@ -167,9 +167,12 @@ class _LogsScreenState extends State<LogsScreen> {
             child: logs.isEmpty
                 ? Center(
                     child: Text(
-                      AppStrings.get(vpn.logAppFilter == null
-                          ? 'logs_empty'
-                          : 'logs_empty_app'),
+                      AppStrings.get(!vpn.keepsDomainNames
+                          ? 'history_names_off'
+                          : vpn.logAppFilter == null
+                              ? 'logs_empty'
+                              : 'logs_empty_app'),
+                      textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey.shade500),
                     ),
                   )
