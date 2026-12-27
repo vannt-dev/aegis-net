@@ -12,6 +12,7 @@ import '../i18n/app_strings.dart';
 import 'adult_list_notice.dart';
 import 'app_lock_screen.dart';
 import 'automation_card.dart';
+import 'history_retention_card.dart';
 import 'network_rule_card.dart';
 import 'new_app_policy_card.dart';
 import 'services_screen.dart';
@@ -735,8 +736,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             foregroundColor: Colors.amberAccent,
                             side: const BorderSide(color: Colors.amberAccent),
                           ),
-                          child: Text(
-                              'Start: ${_formatMinutes(context, vpn.quietHoursStart)}'),
+                          child: Text(AppStrings.get('services_from')
+                              .replaceAll(
+                                  '%s',
+                                  _formatMinutes(
+                                      context, vpn.quietHoursStart))),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -751,8 +755,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             foregroundColor: Colors.amberAccent,
                             side: const BorderSide(color: Colors.amberAccent),
                           ),
-                          child: Text(
-                              'End: ${_formatMinutes(context, vpn.quietHoursEnd)}'),
+                          child: Text(AppStrings.get('services_until')
+                              .replaceAll('%s',
+                                  _formatMinutes(context, vpn.quietHoursEnd))),
                         ),
                       ),
                     ],
@@ -776,6 +781,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // Control by automation apps (the Android tunnel only).
           if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
             const AutomationCard(),
+            const SizedBox(height: 24),
+          ],
+
+          if (vpn.historyRetentionOffered) ...[
+            const HistoryRetentionCard(),
             const SizedBox(height: 24),
           ],
 
@@ -867,6 +877,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               // A backup can carry allow rules and switch
                               // filters off.
                               if (!await requirePin(ctx)) return;
+                              final days = ConfigSyncService.historyRetentionIn(
+                                  controller.text);
+                              if (days != null &&
+                                  (!ctx.mounted ||
+                                      !await confirmHistoryRetention(
+                                          ctx, vpn, days))) {
+                                return;
+                              }
                               final success =
                                   await ConfigSyncService.importConfigFromJson(
                                       controller.text);

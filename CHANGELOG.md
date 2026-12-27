@@ -6,6 +6,33 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.18.0] — 2026-12-27
+
+Choose how long the query history is kept, or keep no domain names at all.
+
+### Added
+
+- **Choose how long the history is kept, or keep no domain names (Android).**
+  Settings → Query history offers 30 days (as before), 7 days, today only, and
+  Off. Off leaves the daily counts and keeps no domain name anywhere: not in
+  the query log, not in the top lists, not in the saved history. It also holds
+  when protection starts without the app being open. A shorter choice deletes
+  the older days at once, and **Delete now** empties the log, the counters and
+  the history. With the parental PIN set, deleting asks for it. The choice is
+  part of the settings backup; restoring one that keeps less asks first.
+
+### Changed
+
+- **The history is no longer part of the phone's own backup (Android).** With
+  Android's backup switched on, the saved history, with the most blocked
+  domains of each day, went to the backup account along with the settings. It
+  now stays on the device; the settings are backed up as before.
+
+### Fixed
+
+- The two time buttons of the scheduled parental controls were in English
+  whatever the language of the app.
+
 ## [1.17.1] — 2026-12-26
 
 Filtering no longer lapses while the lists are loaded again, and scheduled

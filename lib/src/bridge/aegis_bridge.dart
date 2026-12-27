@@ -887,6 +887,41 @@ class AegisBridge {
     } catch (_) {}
   }
 
+  /// Stand in for the engine in tests; both answer whether it worked.
+  @visibleForTesting
+  static bool Function(int days)? debugSetHistoryRetentionOverride;
+  @visibleForTesting
+  static bool Function()? debugClearHistoryOverride;
+
+  /// Whether the choice of [setHistoryRetention] can be offered: on Android,
+  /// the one platform that saves a history, with an engine that knows it. On
+  /// iOS the tunnel is another process, which this one cannot tell to forget
+  /// what it has seen.
+  static bool get historyRetentionSupported =>
+      debugSetHistoryRetentionOverride != null ||
+      (_useNativeFfi &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          AegisNativeBindings.hasHistoryRetention);
+
+  /// Keep the history for [days] days, or with 0 no domain name anywhere, only
+  /// counts. What falls outside is deleted at once. False when the saved file
+  /// could not be changed.
+  static bool setHistoryRetention(int days) {
+    final override = debugSetHistoryRetentionOverride;
+    if (override != null) return override(days);
+    if (!historyRetentionSupported) return false;
+    return AegisNativeBindings.historySetRetention(days) == 0;
+  }
+
+  /// Delete the query log, the counters, the top lists and the history. False
+  /// when the saved file could not be changed.
+  static bool clearHistory() {
+    final override = debugClearHistoryOverride;
+    if (override != null) return override();
+    if (!historyRetentionSupported) return false;
+    return AegisNativeBindings.historyClear() == 0;
+  }
+
   /// Per-day totals, newest first. Empty without an engine that keeps them.
   static List<DayStat> getDailyHistory() {
     final override = debugDailyHistoryOverride;

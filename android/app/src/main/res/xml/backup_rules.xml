@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The history names the domains this device looked up,
+     so it stays on the device; the settings are backed up. -->
+<full-backup-content>
+    <exclude domain="file" path="daily_history.json" />
+    <exclude domain="file" path="daily_history.tmp" />
+</full-backup-content>

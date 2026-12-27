@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../providers/daily_history.dart';
 import '../providers/network_rule.dart';
 import '../providers/new_app_policy.dart';
 import '../providers/service_block.dart';
@@ -29,6 +30,8 @@ class ConfigSyncService {
       'block_cname_trackers': prefs.getBool('block_cname_trackers') ?? true,
       'block_idn_domains': prefs.getBool('block_idn_domains') ?? false,
       'youtube_restriction': prefs.getInt('youtube_restriction') ?? 0,
+      prefHistoryRetention:
+          prefs.getInt(prefHistoryRetention) ?? historyRetentionDefault,
       prefServiceRules: prefs.getString(prefServiceRules) ?? '',
       prefNewAppPolicy: parseNewAppPolicy(prefs.getString(prefNewAppPolicy)),
       prefNewAppNotify: prefs.getBool(prefNewAppNotify) ?? false,
@@ -44,6 +47,20 @@ class ConfigSyncService {
           prefs.getInt('quiet_hours_end_minutes') ?? 6 * 60,
     };
     return const JsonEncoder.withIndent('  ').convert(map);
+  }
+
+  /// The history retention a backup would set, or null when it sets none.
+  static int? historyRetentionIn(String jsonStr) {
+    try {
+      final data = jsonDecode(jsonStr);
+      if (data is! Map || data['version'] != formatVersion) return null;
+      final days = data[prefHistoryRetention];
+      return days is int && historyRetentionChoices.contains(days)
+          ? days
+          : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Restore a previously exported config. Returns false and changes nothing
@@ -82,6 +99,10 @@ class ConfigSyncService {
       final youtube = data['youtube_restriction'];
       if (youtube is int && youtube >= 0 && youtube <= 2) {
         await prefs.setInt('youtube_restriction', youtube);
+      }
+      final retention = historyRetentionIn(jsonStr);
+      if (retention != null) {
+        await prefs.setInt(prefHistoryRetention, retention);
       }
       final services = data[prefServiceRules];
       if (services is String && services.length <= maxServiceRulesLength) {

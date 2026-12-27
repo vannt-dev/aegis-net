@@ -47,7 +47,9 @@ class AnalyticsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (topBlocked.isEmpty)
-            _buildEmptyState(AppStrings.get('analytics_no_blocked')),
+            _buildEmptyState(AppStrings.get(vpn.keepsDomainNames
+                ? 'analytics_no_blocked'
+                : 'history_names_off')),
           Column(
             children: topBlocked.map((item) {
               final domain = item['domain'].toString();
@@ -108,7 +110,9 @@ class AnalyticsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (topAllowed.isEmpty)
-            _buildEmptyState(AppStrings.get('analytics_no_resolved')),
+            _buildEmptyState(AppStrings.get(vpn.keepsDomainNames
+                ? 'analytics_no_resolved'
+                : 'history_names_off')),
           Column(
             children: topAllowed.map((item) {
               final domain = item['domain'].toString();
@@ -375,9 +379,11 @@ class AnalyticsScreen extends StatelessWidget {
           Icon(Icons.hourglass_empty_rounded,
               color: Colors.grey.shade600, size: 18),
           const SizedBox(width: 10),
-          Text(
-            message,
-            style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+            ),
           ),
         ],
       ),

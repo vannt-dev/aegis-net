@@ -1,3 +1,10 @@
+/// Saved length of the history in days, and the choices offered. With
+/// [historyNamesOff] only counts are kept, and no domain name.
+const String prefHistoryRetention = 'history_retention_days';
+const int historyNamesOff = 0;
+const int historyRetentionDefault = 30;
+const List<int> historyRetentionChoices = [30, 7, 1, historyNamesOff];
+
 /// One day of the history the engine keeps across restarts.
 class DayStat {
   /// Local calendar day, at midnight.

@@ -37,6 +37,9 @@ class AegisNativeBindings {
   static String? getStatsJson() => null;
   static int historyOpen(String path, int utcOffsetSeconds) => -1;
   static int historyFlush(int utcOffsetSeconds) => -1;
+  static bool get hasHistoryRetention => false;
+  static int historySetRetention(int days) => -1;
+  static int historyClear() => -1;
   static String? getHistoryJson() => null;
   static String? getRecentLogsJson(int limit) => null;
 
