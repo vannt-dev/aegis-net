@@ -566,6 +566,10 @@ class VpnProvider extends ChangeNotifier {
     AegisBridge.setAliasBlocking(_blockAliasTrackers);
     AegisBridge.setBlockIdnDomains(_blockIdnDomains);
     AegisBridge.setYoutubeRestriction(_youtubeRestriction);
+    // Only a choice the user made: when the settings cannot be read, the
+    // default must not bring names back that were switched off.
+    final retention = _historyRetention;
+    if (retention != null) AegisBridge.setHistoryRetention(retention);
     await _applyBlockedApps();
     AegisBridge.setUpstreamDns(_dohTargetFrom(_upstreamDns));
     AegisBridge.setCategory(0, _blockAds);
@@ -601,7 +605,8 @@ class VpnProvider extends ChangeNotifier {
     await followClock();
     // The networks protection applies on may have changed with it.
     await AegisBridge.applyNetworkRule();
-    notifyListeners();
+    // A restored choice can keep less than this device did.
+    _rereadHistory();
   }
 
   /// Whether the saved settings could be read. Defaults in their place must
@@ -624,6 +629,9 @@ class VpnProvider extends ChangeNotifier {
       _youtubeRestriction =
           (prefs.getInt(prefYoutubeRestriction) ?? youtubeRestrictionOff)
               .clamp(youtubeRestrictionOff, youtubeRestrictionStrict);
+      final retention = prefs.getInt(prefHistoryRetention);
+      _historyRetention =
+          historyRetentionChoices.contains(retention) ? retention : null;
       _serviceRules
         ..clear()
         ..addAll(decodeServiceRules(prefs.getString(prefServiceRules)));
@@ -1170,6 +1178,48 @@ class VpnProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefBlockIdnDomains, enabled);
     } catch (_) {}
+  }
+
+  /// What the user chose; null until then.
+  int? _historyRetention;
+
+  /// How many days of history are kept, today included, or [historyNamesOff].
+  int get historyRetention => _historyRetention ?? historyRetentionDefault;
+
+  /// False while only counts are kept: no query log, no top lists.
+  bool get keepsDomainNames => historyRetention != historyNamesOff;
+
+  bool get historyRetentionOffered => AegisBridge.historyRetentionSupported;
+
+  /// Keep the history for [days] days from now on and delete what is older.
+  /// False when the saved history could not be changed; it is tried again.
+  Future<bool> setHistoryRetention(int days) async {
+    await _ready;
+    if (days == historyRetention) return true;
+    _historyRetention = days;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(prefHistoryRetention, days);
+    } catch (_) {}
+    final done = AegisBridge.setHistoryRetention(days);
+    _rereadHistory();
+    return done;
+  }
+
+  /// Delete the query log, the counters, the top lists and the history.
+  Future<bool> clearHistory() async {
+    await _ready;
+    final done = AegisBridge.clearHistory();
+    _logs.clear();
+    _rereadHistory();
+    return done;
+  }
+
+  /// Show what the engine still has after some of it was deleted.
+  void _rereadHistory() {
+    if (!keepsDomainNames) _logs.clear();
+    _stats = AegisBridge.getStats();
+    refreshHistory();
   }
 
   NetworkScope _networkScope = NetworkScope.all;

@@ -76,6 +76,10 @@ typedef AegisHistoryOpenC = Int32 Function(Pointer<Utf8> path, Int32 offset);
 typedef AegisHistoryOpenDart = int Function(Pointer<Utf8> path, int offset);
 typedef AegisHistoryFlushC = Int32 Function(Int32 offset);
 typedef AegisHistoryFlushDart = int Function(int offset);
+typedef AegisHistorySetRetentionC = Int32 Function(Int32 days);
+typedef AegisHistorySetRetentionDart = int Function(int days);
+typedef AegisHistoryClearC = Int32 Function();
+typedef AegisHistoryClearDart = int Function();
 
 typedef AegisLoadRulesFileC = Uint32 Function(
     Pointer<Utf8> path, Int32 categoryId);
@@ -130,6 +134,8 @@ class AegisNativeBindings {
   static AegisAddDomainUntilDart? _addWhitelistUntil;
   static AegisHistoryOpenDart? _historyOpen;
   static AegisHistoryFlushDart? _historyFlush;
+  static AegisHistorySetRetentionDart? _historySetRetention;
+  static AegisHistoryClearDart? _historyClear;
   static AegisGetStatsDart? _getHistoryJson;
 
   /// [lookup] or null when the loaded engine does not have that call.
@@ -247,6 +253,12 @@ class AegisNativeBindings {
         _historyFlush = _optional(() => _lib!
             .lookupFunction<AegisHistoryFlushC, AegisHistoryFlushDart>(
                 'aegis_history_flush'));
+        _historySetRetention = _optional(() => _lib!.lookupFunction<
+            AegisHistorySetRetentionC,
+            AegisHistorySetRetentionDart>('aegis_history_set_retention'));
+        _historyClear = _optional(() => _lib!
+            .lookupFunction<AegisHistoryClearC, AegisHistoryClearDart>(
+                'aegis_history_clear'));
         _getHistoryJson = _optional(() => _lib!
             .lookupFunction<AegisGetStatsC, AegisGetStatsDart>(
                 'aegis_get_history_json'));
@@ -540,6 +552,17 @@ class AegisNativeBindings {
     if (!_isLoaded || _historyFlush == null) return -1;
     return _historyFlush!(utcOffsetSeconds);
   }
+
+  /// Whether the engine can keep a shorter history, or none, and clear it.
+  static bool get hasHistoryRetention =>
+      _isLoaded && _historySetRetention != null && _historyClear != null;
+
+  /// See `aegis_history_set_retention`. Negative when it was not done.
+  static int historySetRetention(int days) =>
+      hasHistoryRetention ? _historySetRetention!(days) : -1;
+
+  /// See `aegis_history_clear`. Negative when it was not done.
+  static int historyClear() => hasHistoryRetention ? _historyClear!() : -1;
 
   /// The per-day history as JSON, or null when the engine predates it.
   static String? getHistoryJson() {

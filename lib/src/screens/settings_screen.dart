@@ -12,6 +12,7 @@ import '../i18n/app_strings.dart';
 import 'adult_list_notice.dart';
 import 'app_lock_screen.dart';
 import 'automation_card.dart';
+import 'history_retention_card.dart';
 import 'network_rule_card.dart';
 import 'new_app_policy_card.dart';
 import 'services_screen.dart';
@@ -780,6 +781,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // Control by automation apps (the Android tunnel only).
           if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
             const AutomationCard(),
+            const SizedBox(height: 24),
+          ],
+
+          if (vpn.historyRetentionOffered) ...[
+            const HistoryRetentionCard(),
             const SizedBox(height: 24),
           ],
 

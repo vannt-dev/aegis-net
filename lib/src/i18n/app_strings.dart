@@ -214,8 +214,32 @@ class AppStrings {
       'test_domain_hint': 'e.g. ads.example.com',
       'test_domain_run': 'TEST',
       'history_title': 'Last 30 Days',
+      'history_title_7': 'Last 7 Days',
+      'history_names_off':
+          'Domain names are not kept. Change it in Settings → Query history.',
+      'settings_history_title': 'Query history',
+      'settings_history_desc':
+          'Daily counts and each day\'s most blocked domains are saved on this device. The query log is only held in memory. Off keeps the counts and no domain name at all.',
+      'settings_history_30': '30 days',
+      'settings_history_7': '7 days',
+      'settings_history_1': 'Today only',
+      'settings_history_0': 'Off',
+      'settings_history_clear': 'DELETE NOW',
+      'settings_history_delete': 'DELETE',
+      'settings_history_shorter_title': 'Delete older history?',
+      'settings_history_shorter_body':
+          'Everything older than the period you picked is deleted now. This cannot be undone.',
+      'settings_history_off_title': 'Turn the history off?',
+      'settings_history_off_body':
+          'Every recorded domain name is deleted now: the query log, the top lists and those of past days. The daily counts stay. This cannot be undone.',
+      'settings_history_clear_title': 'Delete the history?',
+      'settings_history_clear_body':
+          'The query log, the counters, the top lists and the daily history are deleted. What is blocked does not change. This cannot be undone.',
+      'settings_history_cleared': 'History deleted',
+      'settings_history_failed':
+          'The saved history could not be changed yet. Please try again.',
       'history_empty':
-          'Nothing recorded yet. Each day\'s queries and blocks are kept here for 30 days, even after the app or the phone restarts.',
+          'Nothing recorded yet. Each day\'s queries and blocks are kept here, even after the app or the phone restarts.',
       'history_allowed': 'Allowed',
       'history_blocked': 'Blocked',
       'history_top': 'Most blocked: %s',
@@ -584,8 +608,32 @@ class AppStrings {
       'test_domain_hint': 'vd. ads.example.com',
       'test_domain_run': 'KIỂM TRA',
       'history_title': '30 Ngày Qua',
+      'history_title_7': '7 Ngày Qua',
+      'history_names_off':
+          'Không lưu tên miền. Đổi trong Cài đặt → Lịch sử truy vấn.',
+      'settings_history_title': 'Lịch sử truy vấn',
+      'settings_history_desc':
+          'Số đếm và tên miền bị chặn nhiều nhất mỗi ngày được lưu trên máy này. Nhật ký truy vấn chỉ nằm trong bộ nhớ tạm. Khi tắt, ứng dụng chỉ giữ số đếm, không giữ tên miền nào.',
+      'settings_history_30': '30 ngày',
+      'settings_history_7': '7 ngày',
+      'settings_history_1': 'Chỉ hôm nay',
+      'settings_history_0': 'Tắt',
+      'settings_history_clear': 'XOÁ NGAY',
+      'settings_history_delete': 'XOÁ',
+      'settings_history_shorter_title': 'Xoá lịch sử cũ hơn?',
+      'settings_history_shorter_body':
+          'Mọi thứ cũ hơn khoảng thời gian bạn vừa chọn sẽ bị xoá ngay. Không thể hoàn tác.',
+      'settings_history_off_title': 'Tắt lịch sử?',
+      'settings_history_off_body':
+          'Mọi tên miền đã ghi sẽ bị xoá ngay: nhật ký truy vấn, các bảng xếp hạng và của những ngày trước. Số đếm mỗi ngày vẫn còn. Không thể hoàn tác.',
+      'settings_history_clear_title': 'Xoá lịch sử?',
+      'settings_history_clear_body':
+          'Nhật ký truy vấn, các số đếm, bảng xếp hạng và lịch sử theo ngày sẽ bị xoá. Những gì đang chặn không thay đổi. Không thể hoàn tác.',
+      'settings_history_cleared': 'Đã xoá lịch sử',
+      'settings_history_failed':
+          'Chưa sửa được lịch sử đã lưu. Vui lòng thử lại.',
       'history_empty':
-          'Chưa có gì được ghi lại. Số truy vấn và số lần chặn mỗi ngày được giữ ở đây trong 30 ngày, kể cả khi ứng dụng hoặc điện thoại khởi động lại.',
+          'Chưa có gì được ghi lại. Số truy vấn và số lần chặn mỗi ngày được giữ ở đây, kể cả khi ứng dụng hoặc điện thoại khởi động lại.',
       'history_allowed': 'Cho phép',
       'history_blocked': 'Bị chặn',
       'history_top': 'Bị chặn nhiều nhất: %s',
@@ -944,8 +992,30 @@ class AppStrings {
       'test_domain_hint': '예: ads.example.com',
       'test_domain_run': '테스트',
       'history_title': '최근 30일',
+      'history_title_7': '최근 7일',
+      'history_names_off': '도메인 이름을 보관하지 않습니다. 설정 → 쿼리 기록에서 변경하세요.',
+      'settings_history_title': '쿼리 기록',
+      'settings_history_desc':
+          '하루별 수와 그날 가장 많이 차단된 도메인이 이 기기에 저장됩니다. 쿼리 로그는 메모리에만 있습니다. 끄면 수만 남기고 도메인 이름은 전혀 보관하지 않습니다.',
+      'settings_history_30': '30일',
+      'settings_history_7': '7일',
+      'settings_history_1': '오늘만',
+      'settings_history_0': '끔',
+      'settings_history_clear': '지금 삭제',
+      'settings_history_delete': '삭제',
+      'settings_history_shorter_title': '이전 기록을 삭제할까요?',
+      'settings_history_shorter_body':
+          '선택한 기간보다 오래된 기록이 지금 모두 삭제됩니다. 되돌릴 수 없습니다.',
+      'settings_history_off_title': '기록을 끌까요?',
+      'settings_history_off_body':
+          '기록된 모든 도메인 이름이 지금 삭제됩니다: 쿼리 로그, 상위 목록, 지난 날의 이름. 하루별 수는 남습니다. 되돌릴 수 없습니다.',
+      'settings_history_clear_title': '기록을 삭제할까요?',
+      'settings_history_clear_body':
+          '쿼리 로그, 카운터, 상위 목록, 하루별 기록이 삭제됩니다. 차단 설정은 바뀌지 않습니다. 되돌릴 수 없습니다.',
+      'settings_history_cleared': '기록을 삭제했습니다',
+      'settings_history_failed': '저장된 기록을 아직 변경하지 못했습니다. 다시 시도하세요.',
       'history_empty':
-          '아직 기록이 없습니다. 하루별 쿼리 수와 차단 수가 앱이나 휴대폰을 다시 시작해도 30일 동안 여기에 보관됩니다.',
+          '아직 기록이 없습니다. 하루별 쿼리 수와 차단 수가 앱이나 휴대폰을 다시 시작해도 여기에 보관됩니다.',
       'history_allowed': '허용',
       'history_blocked': '차단',
       'history_top': '가장 많이 차단됨: %s',
@@ -1288,8 +1358,29 @@ class AppStrings {
       'test_domain_hint': '例: ads.example.com',
       'test_domain_run': 'テスト',
       'history_title': '過去30日間',
+      'history_title_7': '過去7日間',
+      'history_names_off': 'ドメイン名は保存されません。設定 → クエリ履歴で変更できます。',
+      'settings_history_title': 'クエリ履歴',
+      'settings_history_desc':
+          '1日ごとの件数と、その日に最も多くブロックされたドメインがこの端末に保存されます。クエリログはメモリ上にだけあります。オフにすると件数だけを残し、ドメイン名は一切保存しません。',
+      'settings_history_30': '30日間',
+      'settings_history_7': '7日間',
+      'settings_history_1': '今日のみ',
+      'settings_history_0': 'オフ',
+      'settings_history_clear': '今すぐ削除',
+      'settings_history_delete': '削除',
+      'settings_history_shorter_title': '古い履歴を削除しますか？',
+      'settings_history_shorter_body': '選んだ期間より古い履歴は今すぐすべて削除されます。元に戻せません。',
+      'settings_history_off_title': '履歴をオフにしますか？',
+      'settings_history_off_body':
+          '記録されたドメイン名は今すぐすべて削除されます: クエリログ、上位リスト、過去の日の分。1日ごとの件数は残ります。元に戻せません。',
+      'settings_history_clear_title': '履歴を削除しますか？',
+      'settings_history_clear_body':
+          'クエリログ、カウンター、上位リスト、1日ごとの履歴が削除されます。ブロックの設定は変わりません。元に戻せません。',
+      'settings_history_cleared': '履歴を削除しました',
+      'settings_history_failed': '保存された履歴をまだ変更できませんでした。もう一度お試しください。',
       'history_empty':
-          'まだ記録がありません。1日ごとのクエリ数とブロック数は、アプリやスマートフォンを再起動しても30日間ここに保存されます。',
+          'まだ記録がありません。1日ごとのクエリ数とブロック数は、アプリやスマートフォンを再起動してもここに保存されます。',
       'history_allowed': '許可',
       'history_blocked': 'ブロック',
       'history_top': '最もブロックされたドメイン: %s',

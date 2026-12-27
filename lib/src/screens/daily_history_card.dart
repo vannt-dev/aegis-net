@@ -6,9 +6,9 @@ import '../i18n/app_strings.dart';
 import '../providers/daily_history.dart';
 import '../providers/vpn_provider.dart';
 
-/// Queries and blocks per day for the last 30 days, kept across restarts: a
-/// stacked bar per day, then the same numbers as a list with each day's
-/// most-blocked domains.
+/// Queries and blocks per day for as long as the user keeps them, across
+/// restarts: a stacked bar per day, then the same numbers as a list with each
+/// day's most-blocked domains.
 class DailyHistoryCard extends StatefulWidget {
   const DailyHistoryCard({super.key, required this.accent});
 
@@ -33,10 +33,15 @@ class _DailyHistoryCardState extends State<DailyHistoryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final history = context.watch<VpnProvider>().dailyHistory;
+    final vpn = context.watch<VpnProvider>();
+    final history = vpn.dailyHistory;
     final accent = widget.accent;
     final title = Text(
-      AppStrings.get('history_title'),
+      AppStrings.get(switch (vpn.historyRetention) {
+        7 => 'history_title_7',
+        1 => 'history_today',
+        _ => 'history_title',
+      }),
       style:
           TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: accent),
     );
