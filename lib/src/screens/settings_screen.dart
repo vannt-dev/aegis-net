@@ -877,6 +877,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               // A backup can carry allow rules and switch
                               // filters off.
                               if (!await requirePin(ctx)) return;
+                              final days = ConfigSyncService.historyRetentionIn(
+                                  controller.text);
+                              if (days != null &&
+                                  (!ctx.mounted ||
+                                      !await confirmHistoryRetention(
+                                          ctx, vpn, days))) {
+                                return;
+                              }
                               final success =
                                   await ConfigSyncService.importConfigFromJson(
                                       controller.text);

@@ -237,7 +237,7 @@ class AppStrings {
           'The query log, the counters, the top lists and the daily history are deleted. What is blocked does not change. This cannot be undone.',
       'settings_history_cleared': 'History deleted',
       'settings_history_failed':
-          'The saved history could not be changed yet. Please try again.',
+          'The saved history could not be changed yet. It is tried again every minute while protection is on.',
       'history_empty':
           'Nothing recorded yet. Each day\'s queries and blocks are kept here, even after the app or the phone restarts.',
       'history_allowed': 'Allowed',
@@ -631,7 +631,7 @@ class AppStrings {
           'Nhật ký truy vấn, các số đếm, bảng xếp hạng và lịch sử theo ngày sẽ bị xoá. Những gì đang chặn không thay đổi. Không thể hoàn tác.',
       'settings_history_cleared': 'Đã xoá lịch sử',
       'settings_history_failed':
-          'Chưa sửa được lịch sử đã lưu. Vui lòng thử lại.',
+          'Chưa sửa được lịch sử đã lưu. Ứng dụng sẽ thử lại mỗi phút khi đang bật bảo vệ.',
       'history_empty':
           'Chưa có gì được ghi lại. Số truy vấn và số lần chặn mỗi ngày được giữ ở đây, kể cả khi ứng dụng hoặc điện thoại khởi động lại.',
       'history_allowed': 'Cho phép',
@@ -1013,7 +1013,8 @@ class AppStrings {
       'settings_history_clear_body':
           '쿼리 로그, 카운터, 상위 목록, 하루별 기록이 삭제됩니다. 차단 설정은 바뀌지 않습니다. 되돌릴 수 없습니다.',
       'settings_history_cleared': '기록을 삭제했습니다',
-      'settings_history_failed': '저장된 기록을 아직 변경하지 못했습니다. 다시 시도하세요.',
+      'settings_history_failed':
+          '저장된 기록을 아직 변경하지 못했습니다. 보호가 켜져 있는 동안 1분마다 다시 시도합니다.',
       'history_empty':
           '아직 기록이 없습니다. 하루별 쿼리 수와 차단 수가 앱이나 휴대폰을 다시 시작해도 여기에 보관됩니다.',
       'history_allowed': '허용',
@@ -1378,7 +1379,7 @@ class AppStrings {
       'settings_history_clear_body':
           'クエリログ、カウンター、上位リスト、1日ごとの履歴が削除されます。ブロックの設定は変わりません。元に戻せません。',
       'settings_history_cleared': '履歴を削除しました',
-      'settings_history_failed': '保存された履歴をまだ変更できませんでした。もう一度お試しください。',
+      'settings_history_failed': '保存された履歴をまだ変更できませんでした。保護がオンの間、1分ごとに再試行します。',
       'history_empty':
           'まだ記録がありません。1日ごとのクエリ数とブロック数は、アプリやスマートフォンを再起動してもここに保存されます。',
       'history_allowed': '許可',

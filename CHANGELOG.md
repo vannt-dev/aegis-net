@@ -15,7 +15,7 @@ verified native pipeline on Android.
   when protection starts without the app being open. A shorter choice deletes
   the older days at once, and **Delete now** empties the log, the counters and
   the history. With the parental PIN set, deleting asks for it. The choice is
-  part of the settings backup. Not on iOS yet.
+  part of the settings backup; restoring one that keeps less asks first.
 
 ### Changed
 

@@ -893,13 +893,14 @@ class AegisBridge {
   @visibleForTesting
   static bool Function()? debugClearHistoryOverride;
 
-  /// Whether the choice of [setHistoryRetention] can be offered. Not with an
-  /// engine that predates it, and not on iOS: there the tunnel is another
-  /// process, which this one cannot tell to forget what it has seen.
+  /// Whether the choice of [setHistoryRetention] can be offered: on Android,
+  /// the one platform that saves a history, with an engine that knows it. On
+  /// iOS the tunnel is another process, which this one cannot tell to forget
+  /// what it has seen.
   static bool get historyRetentionSupported =>
       debugSetHistoryRetentionOverride != null ||
       (_useNativeFfi &&
-          !_usesSharedContainer &&
+          defaultTargetPlatform == TargetPlatform.android &&
           AegisNativeBindings.hasHistoryRetention);
 
   /// Keep the history for [days] days, or with 0 no domain name anywhere, only

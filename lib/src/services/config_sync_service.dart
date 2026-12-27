@@ -49,6 +49,20 @@ class ConfigSyncService {
     return const JsonEncoder.withIndent('  ').convert(map);
   }
 
+  /// The history retention a backup would set, or null when it sets none.
+  static int? historyRetentionIn(String jsonStr) {
+    try {
+      final data = jsonDecode(jsonStr);
+      if (data is! Map || data['version'] != formatVersion) return null;
+      final days = data[prefHistoryRetention];
+      return days is int && historyRetentionChoices.contains(days)
+          ? days
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Restore a previously exported config. Returns false and changes nothing
   /// if the input is not a config this version understands.
   static Future<bool> importConfigFromJson(String jsonStr) async {
@@ -86,8 +100,8 @@ class ConfigSyncService {
       if (youtube is int && youtube >= 0 && youtube <= 2) {
         await prefs.setInt('youtube_restriction', youtube);
       }
-      final retention = data[prefHistoryRetention];
-      if (retention is int && historyRetentionChoices.contains(retention)) {
+      final retention = historyRetentionIn(jsonStr);
+      if (retention != null) {
         await prefs.setInt(prefHistoryRetention, retention);
       }
       final services = data[prefServiceRules];

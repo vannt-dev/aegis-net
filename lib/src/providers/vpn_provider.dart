@@ -1184,7 +1184,10 @@ class VpnProvider extends ChangeNotifier {
   int? _historyRetention;
 
   /// How many days of history are kept, today included, or [historyNamesOff].
-  int get historyRetention => _historyRetention ?? historyRetentionDefault;
+  /// A saved choice, from a backup for one, counts only where it is followed.
+  int get historyRetention => historyRetentionOffered
+      ? _historyRetention ?? historyRetentionDefault
+      : historyRetentionDefault;
 
   /// False while only counts are kept: no query log, no top lists.
   bool get keepsDomainNames => historyRetention != historyNamesOff;

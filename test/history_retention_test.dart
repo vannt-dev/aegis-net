@@ -277,6 +277,35 @@ void main() {
       lock.dispose();
     });
 
+    testWidgets('a backup that keeps less asks before it is restored',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({prefHistoryRetention: 0});
+      final off = await ConfigSyncService.exportConfigToJson();
+      SharedPreferences.setMockInitialValues({'blacklist': <String>[]});
+      final vpn = await pump(tester, const SettingsScreen());
+      final open = find.text(AppStrings.get('settings_restore_json'));
+      await tester.scrollUntilVisible(open, 300,
+          scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+
+      final restore = find.text(AppStrings.get('common_restore'));
+      await tap(tester, open);
+      await tester.enterText(find.byType(TextField).last, off);
+      await tap(tester, restore);
+      expect(find.text('Turn the history off?'), findsOneWidget);
+      await tap(tester, find.text('CANCEL').last);
+      expect(await saved(), isNull, reason: 'nothing was restored');
+      expect(engineDays, isEmpty);
+
+      await tap(tester, restore);
+      await tap(tester, confirm);
+      expect(await saved(), 0);
+      expect(engineDays, [0]);
+      expect(vpn.keepsDomainNames, isFalse);
+      vpn.dispose();
+    });
+
     testWidgets('is not offered with an engine that cannot do it',
         (tester) async {
       AegisBridge.debugSetHistoryRetentionOverride = null;
@@ -284,6 +313,17 @@ void main() {
       await tester.scrollUntilVisible(find.text('Open source licences'), 300,
           scrollable: find.byType(Scrollable).first);
       expect(find.byKey(const Key('history_retention_card')), findsNothing);
+      vpn.dispose();
+    });
+
+    testWidgets('a saved Off is not claimed where the engine cannot follow it',
+        (tester) async {
+      AegisBridge.debugSetHistoryRetentionOverride = null;
+      SharedPreferences.setMockInitialValues({prefHistoryRetention: 0});
+      final vpn = await pump(tester, const LogsScreen());
+      expect(vpn.keepsDomainNames, isTrue);
+      expect(find.text(AppStrings.get('history_names_off')), findsNothing);
+      expect(find.text(AppStrings.get('logs_empty')), findsOneWidget);
       vpn.dispose();
     });
 
