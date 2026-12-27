@@ -735,8 +735,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             foregroundColor: Colors.amberAccent,
                             side: const BorderSide(color: Colors.amberAccent),
                           ),
-                          child: Text(
-                              'Start: ${_formatMinutes(context, vpn.quietHoursStart)}'),
+                          child: Text(AppStrings.get('services_from')
+                              .replaceAll(
+                                  '%s',
+                                  _formatMinutes(
+                                      context, vpn.quietHoursStart))),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -751,8 +754,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             foregroundColor: Colors.amberAccent,
                             side: const BorderSide(color: Colors.amberAccent),
                           ),
-                          child: Text(
-                              'End: ${_formatMinutes(context, vpn.quietHoursEnd)}'),
+                          child: Text(AppStrings.get('services_until')
+                              .replaceAll('%s',
+                                  _formatMinutes(context, vpn.quietHoursEnd))),
                         ),
                       ),
                     ],
