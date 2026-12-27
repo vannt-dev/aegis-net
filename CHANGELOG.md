@@ -6,6 +6,10 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.18.0] — 2026-12-27
+
+Choose how long the query history is kept, or keep no domain names at all.
+
 ### Added
 
 - **Choose how long the history is kept, or keep no domain names (Android).**
