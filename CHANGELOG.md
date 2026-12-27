@@ -6,6 +6,11 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Fixed
+
+- The two time buttons of the scheduled parental controls were in English
+  whatever the language of the app.
+
 ## [1.17.1] — 2026-12-26
 
 Filtering no longer lapses while the lists are loaded again, and scheduled
