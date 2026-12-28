@@ -6,6 +6,12 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Changed
+
+- **The filter lists load about four times as fast.** The five default lists
+  took over six seconds on an emulator and now take less than two, at every
+  start of the app and after every sync.
+
 ### Fixed
 
 - **Names on the lists no longer get through right after protection starts
