@@ -114,6 +114,14 @@ class AegisVpnService : VpnService(), Runnable {
         /// its tunnel is still the one in use.
         private const val READ_WAIT_MS = 500
 
+        /// How long lookups wait for the user's lists after a start (see
+        /// [EngineGate]). Android asks again after 5 s and gives a name up
+        /// after about 20, so a lookup held this long is late, not lost.
+        private const val ENGINE_WAIT_MS = 10_000L
+
+        /// Opened by the Dart side, with a screen or without one.
+        val engineGate = EngineGate(ENGINE_WAIT_MS) { SystemClock.elapsedRealtime() }
+
         /// Queries dropped because every worker was busy and the queue was full.
         /// Surfaced through diagnostics: a growing number means the upstream is
         /// too slow for the load, which is invisible from the UI otherwise.
@@ -1137,6 +1145,7 @@ class AegisVpnService : VpnService(), Runnable {
                 TimeUnit.MILLISECONDS,
                 ArrayBlockingQueue(WORKER_QUEUE_DEPTH),
             )
+            engineGate.tunnelUp()
             // Before the first packet, so its day is counted in local time.
             openHistory()
             vpnThread = Thread(this, "AegisVpnThread").also { it.start() }
@@ -1281,7 +1290,10 @@ class AegisVpnService : VpnService(), Runnable {
 
     private fun filterAndReply(packet: ByteArray, outputStream: FileOutputStream) {
         try {
-            val reply = nativeProcessPacket(packet, ownerUid(packet))
+            // Asked first: the port may belong to another app after the wait.
+            val uid = ownerUid(packet)
+            engineGate.await()
+            val reply = nativeProcessPacket(packet, uid)
 
             // An empty reply means the packet was not a parseable IPv4/IPv6 UDP
             // DNS query. Only TUN_DNS_SERVER and TUN_DNS_SERVER_V6 are routed
@@ -1300,6 +1312,8 @@ class AegisVpnService : VpnService(), Runnable {
             synchronized(tunWriteLock) {
                 outputStream.write(reply)
             }
+        } catch (e: InterruptedException) {
+            // The tunnel this lookup came from is gone.
         } catch (e: Exception) {
             if (isRunning) Log.e(TAG, "Error handling TUN packet", e)
         }

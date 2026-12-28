@@ -416,16 +416,21 @@ class VpnProvider extends ChangeNotifier {
   }
 
   Future<void> _initialize() async {
-    await _initPreferences();
-    // Before the engine is filled, so a new app blocked while the app was
-    // closed is blocked from the first lookup.
-    await _mergeNewAppChoices();
-    await _saveAppChoices();
-    await _bootstrapEngine();
-    await _restoreFilterLists();
-    // Last, so a window that ended while the app was closed hands the Adult
-    // toggle back instead of leaving it forced on.
-    await followClock();
+    try {
+      await _initPreferences();
+      // Before the engine is filled, so a new app blocked while the app was
+      // closed is blocked from the first lookup.
+      await _mergeNewAppChoices();
+      await _saveAppChoices();
+      await _bootstrapEngine();
+      await _restoreFilterLists();
+      // Last, so a window that ended while the app was closed hands the Adult
+      // toggle back instead of leaving it forced on.
+      await followClock();
+    } finally {
+      // Whatever went wrong above: the tunnel holds lookups back for this.
+      await AegisBridge.engineFilled();
+    }
     await _adoptRunningTunnel();
     await AegisBridge.openHistory();
     refreshHistory();

@@ -252,6 +252,10 @@ class MainActivity: FlutterActivity() {
                 "currentWifiSsid" -> result.success(currentWifiSsid())
                 "pickBlocklistFile" -> pickBlocklistFile(result)
                 "getFilesDir" -> result.success(filesDir.absolutePath)
+                "engineFilled" -> {
+                    AegisVpnService.engineGate.open()
+                    result.success(null)
+                }
                 "getHistoryPath" -> result.success(
                     AegisVpnService.historyFile(this).absolutePath,
                 )

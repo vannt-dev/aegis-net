@@ -173,6 +173,15 @@ class AegisBridge {
     }
   }
 
+  /// Tell the tunnel that the engine has the saved settings and lists. After
+  /// a start in a new process it holds lookups back until then, instead of
+  /// answering them with the built-in rules alone (Android only).
+  static Future<void> engineFilled() async {
+    try {
+      await _vpnChannel.invokeMethod('engineFilled');
+    } catch (_) {}
+  }
+
   /// Opens the system's Private DNS settings. Buried several levels deep on
   /// most ROMs, so pointing the user at it beats describing the path.
   static Future<void> openPrivateDnsSettings() async {
