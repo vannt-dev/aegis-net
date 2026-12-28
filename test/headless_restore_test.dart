@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:aegis_net/src/bridge/aegis_bridge.dart';
 import 'package:aegis_net/src/services/headless_restore.dart';
 import 'package:aegis_net/src/services/rule_downloader_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -105,5 +107,52 @@ void main() {
 
     expect(rounds, 2);
     expect(AegisBridge.isDomainBlocked('malware-only.example'), isTrue);
+  });
+
+  group('says the engine is filled, so the tunnel answers held lookups', () {
+    const channel = MethodChannel('com.aegisnet/vpn');
+    // Whether each saved rule was in the engine when it was said.
+    late List<bool> blockedThen;
+
+    setUp(() {
+      blockedThen = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'engineFilled') {
+          blockedThen.add(AegisBridge.isDomainBlocked('malware-only.example') &&
+              AegisBridge.isDomainBlocked('my-own-block.example'));
+        }
+        return null;
+      });
+    });
+
+    tearDown(() => TestDefaultBinaryMessengerBinding
+        .instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+
+    test('once the saved lists and settings are back', () async {
+      await RuleDownloaderService.syncAllFilters();
+      AegisBridge.clearDownloadedRules(); // a new process
+      await restoreEngineWithoutUi(done: () async {});
+
+      expect(blockedThen, [true]);
+    });
+
+    test('without waiting for a download', () async {
+      // Never synced, and the list hosts do not answer.
+      final answer = Completer<String?>();
+      RuleDownloaderService.fetcher = (_) => answer.future;
+      final restore = restoreEngineWithoutUi(
+        done: () async {},
+        waitBeforeRetry: () async {},
+      );
+      for (var i = 0; i < 200 && blockedThen.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      expect(blockedThen, hasLength(1));
+      answer.complete(null);
+      await restore;
+    });
   });
 }
