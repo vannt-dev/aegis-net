@@ -6,6 +6,15 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Names on the lists no longer get through right after protection starts
+  (Android).** When the app's process was new (started from the Quick Settings
+  tile or at boot, or the button pressed as soon as the app opened), the tunnel
+  was up before the saved lists were back in the engine. Lookups made until then
+  were answered with the built-in rules alone, and Android kept the answers.
+  They now wait for the lists, ten seconds at most.
+
 ## [1.18.0] — 2026-12-27
 
 Choose how long the query history is kept, or keep no domain names at all.

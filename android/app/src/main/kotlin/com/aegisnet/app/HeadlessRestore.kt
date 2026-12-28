@@ -71,6 +71,8 @@ object HeadlessRestore {
                 start(app, entrypoint)
             } catch (e: Exception) {
                 Log.e(TAG, "Could not restore the engine without the app", e)
+                // Nothing is going to fill the engine; do not hold lookups.
+                AegisVpnService.engineGate.open()
                 shutDown()
             }
         }
@@ -92,6 +94,10 @@ object HeadlessRestore {
         MethodChannel(messenger, VPN_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getFilesDir" -> result.success(app.filesDir.absolutePath)
+                "engineFilled" -> {
+                    AegisVpnService.engineGate.open()
+                    result.success(null)
+                }
                 "resolvePackageUids" -> {
                     val packages = call.argument<List<String>>("packages") ?: emptyList()
                     result.success(resolvePackageUids(app, packages))
