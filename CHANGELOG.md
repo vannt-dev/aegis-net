@@ -6,6 +6,10 @@ verified native pipeline on Android.
 
 ## [Unreleased]
 
+## [1.18.1] — 2026-12-28
+
+Blocked names stay blocked from the first second of protection, and the lists load faster.
+
 ### Changed
 
 - **The filter lists load about four times as fast.** The five default lists
